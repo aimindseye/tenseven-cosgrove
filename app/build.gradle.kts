@@ -1,3 +1,4 @@
+import java.security.KeyStore
 import java.security.MessageDigest
 import java.util.Properties
 
@@ -163,4 +164,36 @@ dependencies {
     implementation(libs.commons.compress)
 
     testImplementation(libs.junit)
+}
+
+/** The upload certificate registered in the Android Developer Console (the TenSeven key); override with TENSEVEN_CERT_SHA256. */
+val registeredTensevenCertificateSha256 =
+    System.getenv("TENSEVEN_CERT_SHA256")?.lowercase()?.takeIf { it.isNotBlank() }
+        ?: "9b2047390e5aa77537b8e8875cdfd3c2c72d0a0715e172a7f77457fc4300f292"
+
+// CI assembles unsigned candidates. When real signing credentials are supplied, fail before packaging if they do
+// not belong to the registered TenSeven release key.
+if (releaseSigned) {
+    val verifyRegisteredReleaseKey by tasks.registering {
+        group = "verification"
+        description = "Verify the signing keystore matches the registered TenSeven certificate"
+        doLast {
+            val file = rootProject.file(releaseStoreFile!!)
+            check(file.isFile) { "Signing keystore is missing" }
+            val keystore = KeyStore.getInstance(file, releaseStorePassword!!.toCharArray())
+            val certificate = keystore.getCertificate(releaseKeyAlias!!) ?: error("Release key alias was not found")
+            val actual =
+                MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(certificate.encoded)
+                    .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+            check(actual == registeredTensevenCertificateSha256) {
+                "Wrong release signing certificate: expected the registered SHA-256; got $actual"
+            }
+            println("Registered TenSeven signing certificate verified: $actual")
+        }
+    }
+    tasks.matching { it.name in setOf("packageRelease", "signReleaseBundle") }.configureEach {
+        dependsOn(verifyRegisteredReleaseKey)
+    }
 }

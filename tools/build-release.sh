@@ -11,7 +11,6 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-PACKAGE="io.github.aimindseye.tenseven.cosgrove"
 
 usage() {
   sed -n '4,5p' "$0" | sed 's/^# *//' >&2
@@ -44,27 +43,15 @@ if ! git diff --quiet || ! git diff --cached --quiet; then
   exit 2
 fi
 
-sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
-bt="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -n1)"
-apksigner="$bt/apksigner"
-aapt2="$bt/aapt2"
-[[ -x "$apksigner" && -x "$aapt2" ]] || { echo "ERROR: build-tools not found under $sdk (set ANDROID_HOME)." >&2; exit 2; }
-
-./gradlew --no-daemon -Ptenseven.versionName="$version" -Ptenseven.versionCode="$code" \
-  :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
+tasks=(:app:testDebugUnitTest :app:assembleRelease :app:lintRelease)
+[[ -f keystore.properties || -n "${TENSEVEN_KEYSTORE:-}" ]] && tasks=(:app:verifyRegisteredReleaseKey "${tasks[@]}")
+./gradlew --no-daemon -Ptenseven.versionName="$version" -Ptenseven.versionCode="$code" "${tasks[@]}"
 
 apk="$(find app/build/outputs/apk/release -maxdepth 1 -name '*-release.apk' -print -quit 2>/dev/null || true)"
 [[ -n "$apk" ]] || { echo "ERROR: no signed release APK was produced; the key was not picked up." >&2; exit 1; }
 
-# Verify before packaging: signature, package, version, and no debug flag.
-"$apksigner" verify --print-certs "$apk" | sed -n '1,3p'
-badging="$("$aapt2" dump badging "$apk")"
-grep -q "package: name='$PACKAGE' versionCode='$code' versionName='$version'" <<< "$badging" \
-  || { echo "ERROR: package or version in the APK does not match $PACKAGE $version ($code)." >&2; exit 1; }
-if "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" | grep -q "debuggable.*=true"; then
-  echo "ERROR: the release APK is debuggable." >&2
-  exit 1
-fi
+# Verify before packaging: signature against the registered certificate, package, version, minSdk, not debuggable.
+EXPECTED_VERSION_NAME="$version" EXPECTED_VERSION_CODE="$code" bash tools/verify-release-apks.sh "$apk"
 
 out="${TENSEVEN_RELEASE_DIR:-$HOME/Downloads/tenseven-cosgrove-release/$version}"
 mkdir -p "$out"
