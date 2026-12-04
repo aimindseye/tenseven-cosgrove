@@ -59,4 +59,12 @@
     <string name="appearance_phone">Thème du téléphone</string>
     <string name="appearance_phone_detail">Utilise les couleurs de votre téléphone et son réglage clair ou sombre.</string>
     <string name="appearance_tenseven">TenSeven</string>
+    <string name="sms_send">Send text</string>
+    <string name="sms_sent">Sent to %1$s.</string>
+    <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
+    <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
+    <string name="assistant">Assistant du téléphone</string>
+    <string name="assistant_on">Je suis l\'assistant de votre téléphone, je peux donc envoyer les SMS que vous confirmez.</string>
+    <string name="assistant_hint">Choisissez-moi comme assistant numérique pour envoyer des SMS d\'ici. D\'ici là, ils s\'ouvrent dans Messages.</string>
+    <string name="assistant_choose">Choisir l\'assistant</string>
 </resources>

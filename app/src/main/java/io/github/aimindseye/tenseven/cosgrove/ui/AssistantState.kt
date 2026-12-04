@@ -34,6 +34,7 @@ class AssistantState {
     var voiceDownloading by mutableStateOf(false)
     var voiceStatus by mutableStateOf<String?>(null)
     var pendingSms by mutableStateOf<PendingSms?>(null)
+    var isAssistant by mutableStateOf(false)
 
     fun newChat() {
         turns.clear()

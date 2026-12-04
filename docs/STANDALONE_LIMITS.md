@@ -14,7 +14,7 @@ late"; share-to-Cosgrove (`ACTION_SEND`); Enter / Shift+Enter / Menu / hold-Spac
 
 | SableOS behaviour | Standalone behaviour |
 | --- | --- |
-| Sent the text itself with `SEND_SMS` after you pressed Send | **Opens Messages with the text filled in; you press send there.** `SEND_SMS` is a hard-restricted permission: Google Play refuses it unless the app is the default SMS app, and on a sideloaded install the user would also have to unlock "Allow restricted settings". Dropping it keeps the app publishable. The confirm card stays. |
+| Sent the text itself with `SEND_SMS` after you pressed Send (permission granted by the ROM) | **Still sends, but only while Cosgrove is the phone's digital assistant**, after you press Send and with the user-granted `SEND_SMS` permission. Otherwise it opens Messages with the text filled in. Google Play allows `SEND_SMS` for the registered default assistant ([policy](https://support.google.com/googleplay/android-developer/answer/10208820)), subject to review; you must declare it in the Play Console permissions form, and the app must stop using it when it is no longer the assistant (it checks the role on every send). On a sideloaded install Android may also require "Allow restricted settings" before the permission can be granted. |
 | `minSdk` 30 |  `minSdk` 34, matching the other TenSeven apps |
 | Sable appearance provider | Settings > Appearance: **Phone theme** (Material You colours and the phone's light/dark setting, default) or TenSeven's black and blue |
 | App id `org.sableos.assistant`, signed by the ROM | `io.github.aimindseye.tenseven.cosgrove`, signed with your own release key |
@@ -25,20 +25,20 @@ late"; share-to-Cosgrove (`ACTION_SEND`); Enter / Shift+Enter / Menu / hold-Spac
 ## Cannot work as an independent app, with alternatives
 
 1. **Default digital assistant role (`config_defaultAssistant`, `android.app.role.ASSISTANT`).** The overlay set it at
-   build time. A standalone app can register an `ACTION_ASSIST` activity (it does), but since Android 10 the
-   "Digital assistant app" picker lists only apps that also provide a `VoiceInteractionService`, and the user must
-   choose it in Settings > Apps > Default apps. *Alternative:* (a) add a minimal `VoiceInteractionService` and session
-   service so Cosgrove appears in the picker (moderate work, no extra permissions beyond the manifest declarations;
-   recommended as the next step); (b) until then, launch from the launcher or a shortcut.
+   build time. A standalone app registers an `ACTION_ASSIST` activity (it does) and the user chooses it in Settings >
+   Apps > Default apps (Settings > Phone assistant in Cosgrove opens that screen). openminilaunch (another app that
+   sends texts as the assistant) declares only an `ACTION_ASSIST` activity, which suggests that is enough on current
+   Android, but this is **not yet checked on a device**; if Cosgrove does not appear in the picker, the fallback is
+   a minimal `VoiceInteractionService`. Until the role is held, texts open in Messages.
 2. **Long-press of the BlackBerry key opens Cosgrove (`config_longPressOnHomeBehavior = 3`).** This is a framework
    overlay and a platform key-handling patch; no app can change it. *Alternatives:* once Cosgrove is the digital
    assistant (item 1), Android's own assist gesture (power-button long press or home-hold, where the phone offers it)
    opens it; otherwise map a key or shortcut in TenSeven Launcher to the `...action.ASK` intent or the app.
 3. **Pre-granted permissions at first boot (`default-permissions-sable-q25.xml`).** Standalone, the user is asked for
    microphone and contacts the first time each is needed (the code already does this). Nothing to port.
-4. **`SEND_SMS` via the Assistant role, hard-restricted permission exemption.** See Changed. Only the default SMS app
-   can hold it on Play. *Alternative:* leave it as "open in Messages" (current) or, if you want one-tap sending, make
-   TenSeven a default-SMS-capable app, which is a much larger scope and is not recommended.
+4. **`SEND_SMS` granted by the ROM, and its hard-restricted exemption.** Standalone, the user grants it, and only
+   while Cosgrove is the assistant (see Changed). Play may still refuse the declaration; the fallback is the
+   Messages hand-off, which needs no permission.
 5. **Command (`/cosgrove`, `/ask`) in Sable Launcher and the live persona name.** It read Cosgrove's name from
    `PersonaProvider`, a provider inside the Sable ecosystem. *Alternative:* TenSeven Launcher can add a command that
    sends `...action.ASK` with `EXTRA_TEXT`; the launcher would keep its own copy of the assistant's name, or the
@@ -57,10 +57,11 @@ late"; share-to-Cosgrove (`ACTION_SEND`); Enter / Shift+Enter / Menu / hold-Spac
 
 ## Things that were never possible (and still are not)
 
-Cosgrove cannot read the screen, other apps' notifications, call history, or change settings: he has no accessibility
+Cosgrove cannot read the screen, other apps' notifications, incoming texts, call history, or change settings: he has no accessibility
 service and ignores the assist context. That was a deliberate privacy decision in SableOS and is kept.
 
 ## Needs your decision
 
-- **Play Store:** declare READ_CONTACTS and RECORD_AUDIO in the Data safety form; the app sends your messages to the
+- **Play Store:** complete the SMS/Call Log permissions declaration for `SEND_SMS` (default assistant handler) and
+  declare READ_CONTACTS and RECORD_AUDIO in the Data safety form; the app sends your messages to the
   server or provider you configure, so describe that. `usesCleartextTraffic` is on for the home-network Ollama case.
