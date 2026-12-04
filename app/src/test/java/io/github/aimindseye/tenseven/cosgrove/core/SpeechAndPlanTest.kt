@@ -55,9 +55,47 @@ class SpeechAndPlanTest {
                 .getInstance("SHA-256")
                 .digest("abc".toByteArray())
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", Speech.hex(abc))
-        assertEquals(64, Speech.MODEL_SHA256.length)
-        assertTrue(Speech.isModel(Speech.MODEL_SHA256.uppercase()))
-        assertFalse(Speech.isModel(Speech.hex(abc)))
-        assertFalse(Speech.isModel(""))
+        SpeechModels.ALL.forEach { model ->
+            assertEquals(model.id, 64, model.sha256.length)
+            assertFalse(model.id, SpeechModels.accepts(model, model.bytes ?: 0L, Speech.hex(abc)))
+            assertFalse(model.id, SpeechModels.accepts(model, 0L, ""))
+        }
+        val vosk = SpeechModels.VOSK_SMALL
+        assertTrue(SpeechModels.accepts(vosk, 123L, vosk.sha256.uppercase()))
+        val canary = SpeechModels.CANARY_180M
+        assertTrue(SpeechModels.accepts(canary, canary.bytes!!, canary.sha256))
+        assertFalse(
+            "a truncated archive with the right hash is not the model",
+            SpeechModels.accepts(canary, 1L, canary.sha256),
+        )
+    }
+
+    @Test
+    fun theCatalogueHasUniqueIdsAndAnEnglishDefault() {
+        assertEquals(
+            SpeechModels.ALL.size,
+            SpeechModels.ALL
+                .map { it.id }
+                .toSet()
+                .size,
+        )
+        assertEquals(
+            SpeechModels.ALL.size,
+            SpeechModels.ALL
+                .map { it.folder }
+                .toSet()
+                .size,
+        )
+        assertEquals(SpeechModels.VOSK_SMALL, SpeechModels.DEFAULT)
+        assertEquals(SpeechModels.DEFAULT, SpeechModels.byId("gone"))
+        assertEquals(SpeechModels.CANARY_180M, SpeechModels.byId("canary-180m"))
+        assertTrue(SpeechModels.ALL.all { "en" in it.languages })
+    }
+
+    @Test
+    fun theModelListensInThePhonesLanguageWhenItCan() {
+        assertEquals("de", SpeechModels.languageFor(SpeechModels.CANARY_180M, "de"))
+        assertEquals("en", SpeechModels.languageFor(SpeechModels.CANARY_180M, "ja"))
+        assertEquals("en", SpeechModels.languageFor(SpeechModels.VOSK_SMALL, "de"))
     }
 }

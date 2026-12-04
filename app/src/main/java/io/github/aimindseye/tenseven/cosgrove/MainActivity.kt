@@ -19,11 +19,15 @@ import io.github.aimindseye.tenseven.cosgrove.core.ChatProtocol
 import io.github.aimindseye.tenseven.cosgrove.core.ChatReply
 import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
 import io.github.aimindseye.tenseven.cosgrove.core.Speech
+import io.github.aimindseye.tenseven.cosgrove.core.SpeechEngine
+import io.github.aimindseye.tenseven.cosgrove.core.SpeechModels
+import io.github.aimindseye.tenseven.cosgrove.core.Talk
 import io.github.aimindseye.tenseven.cosgrove.platform.AssistantClient
 import io.github.aimindseye.tenseven.cosgrove.platform.AssistantStore
 import io.github.aimindseye.tenseven.cosgrove.platform.CallResult
 import io.github.aimindseye.tenseven.cosgrove.platform.HoldToTalk
 import io.github.aimindseye.tenseven.cosgrove.platform.PhoneActions
+import io.github.aimindseye.tenseven.cosgrove.platform.SherpaTalk
 import io.github.aimindseye.tenseven.cosgrove.platform.SmsResult
 import io.github.aimindseye.tenseven.cosgrove.platform.SpeechModelFiles
 import io.github.aimindseye.tenseven.cosgrove.ui.AssistantActions
@@ -46,8 +50,8 @@ class MainActivity : ComponentActivity() {
     private val state = AssistantState()
     private val network: ExecutorService = Executors.newSingleThreadExecutor()
     private val speechWorker: ExecutorService = Executors.newSingleThreadExecutor()
-    private val speechFiles by lazy { SpeechModelFiles(this) }
-    private val talk by lazy { HoldToTalk(speechFiles, speechWorker, ::heard) }
+    private var talk: Talk? = null
+    private var talkModel: String? = null
     private val askMicrophone =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) state.error = t("voice_permission")
@@ -86,7 +90,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         state.settings = store.load()
-        state.voiceReady = speechFiles.ready
+        state.voiceReady = speechFiles().ready
         val actions = Actions()
         setContent {
             CosgroveTheme(window = window, appearance = state.settings.appearance) {
@@ -114,7 +118,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        talk.close()
+        talk?.close()
         network.shutdownNow()
         speechWorker.shutdown()
         super.onDestroy()
@@ -287,7 +291,7 @@ class MainActivity : ComponentActivity() {
                 Unit
             }
 
-            !speechFiles.ready -> {
+            !speechFiles().ready -> {
                 state.error = t("voice_missing")
             }
 
@@ -298,15 +302,47 @@ class MainActivity : ComponentActivity() {
             else -> {
                 state.error = null
                 state.listening = true
-                talk.start()
+                talkFor().start()
             }
         }
+    }
+
+    /** The chosen speech model's files. */
+    private fun speechFiles() = SpeechModelFiles(this, SpeechModels.byId(state.settings.speechModel))
+
+    /** The recognizer for the chosen model; a different model gets a new one. */
+    private fun talkFor(): Talk {
+        val files = speechFiles()
+        talk?.let { if (talkModel == files.model.id) return it }
+        closeTalk()
+        val made =
+            when (files.model.engine) {
+                SpeechEngine.Vosk -> HoldToTalk(files, speechWorker, ::heard)
+                SpeechEngine.Sherpa -> SherpaTalk(files, speechWorker, ::heard)
+            }
+        talk = made
+        talkModel = files.model.id
+        return made
+    }
+
+    private fun closeTalk() {
+        talk?.close()
+        talk = null
+        talkModel = null
+    }
+
+    private fun chooseVoice(id: String) {
+        if (state.voiceDownloading || state.listening) return
+        closeTalk()
+        save(state.settings.copy(speechModel = SpeechModels.byId(id).id))
+        state.voiceReady = speechFiles().ready
+        state.voiceStatus = null
     }
 
     private fun talkUp() {
         if (!state.listening) return
         state.listening = false
-        talk.stop()
+        talk?.stop()
     }
 
     /** The words wait in the message box; the owner reads them and sends. */
@@ -321,10 +357,11 @@ class MainActivity : ComponentActivity() {
 
     private fun downloadVoice() {
         if (state.voiceDownloading) return
+        val files = speechFiles()
         state.voiceDownloading = true
         state.voiceStatus = t("voice_downloading")
         speechWorker.execute {
-            val ok = speechFiles.download()
+            val ok = files.download()
             runOnUiThread {
                 state.voiceDownloading = false
                 state.voiceReady = ok
@@ -335,8 +372,9 @@ class MainActivity : ComponentActivity() {
 
     private fun removeVoice() {
         if (state.voiceDownloading || state.listening) return
-        talk.close()
-        speechWorker.execute { speechFiles.remove() }
+        val files = speechFiles()
+        closeTalk()
+        speechWorker.execute { files.remove() }
         state.voiceReady = false
         state.voiceStatus = null
     }
@@ -367,6 +405,8 @@ class MainActivity : ComponentActivity() {
         override fun downloadVoice() = this@MainActivity.downloadVoice()
 
         override fun removeVoice() = this@MainActivity.removeVoice()
+
+        override fun chooseVoice(id: String) = this@MainActivity.chooseVoice(id)
 
         override fun chooseAssistant() = startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
 

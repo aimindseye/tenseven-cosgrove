@@ -67,4 +67,5 @@
     <string name="assistant_on">저는 휴대전화의 어시스턴트라서 확인하신 문자를 보낼 수 있습니다.</string>
     <string name="assistant_hint">여기서 문자를 보내려면 저를 디지털 어시스턴트로 선택하세요. 그 전까지는 메시지 앱에서 열립니다.</string>
     <string name="assistant_choose">어시스턴트 선택</string>
+    <string name="voice_languages">%1$s MB · %2$s</string>
 </resources>

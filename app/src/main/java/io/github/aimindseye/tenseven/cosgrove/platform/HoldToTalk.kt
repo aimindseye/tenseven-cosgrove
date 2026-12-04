@@ -3,6 +3,7 @@ package io.github.aimindseye.tenseven.cosgrove.platform
 import android.os.Handler
 import android.os.Looper
 import io.github.aimindseye.tenseven.cosgrove.core.Speech
+import io.github.aimindseye.tenseven.cosgrove.core.Talk
 import org.vosk.Model
 import org.vosk.Recognizer
 import org.vosk.android.RecognitionListener
@@ -19,7 +20,8 @@ class HoldToTalk(
     private val files: SpeechModelFiles,
     private val worker: ExecutorService,
     private val onHeard: (String) -> Unit,
-) : RecognitionListener {
+) : Talk,
+    RecognitionListener {
     private val main = Handler(Looper.getMainLooper())
     private var model: Model? = null
     private var recognizer: Recognizer? = null
@@ -31,7 +33,7 @@ class HoldToTalk(
     private var active = false
 
     /** Call on the main thread once the model is downloaded and the microphone allowed. */
-    fun start() {
+    override fun start() {
         if (holding) return
         holding = true
         active = true
@@ -42,7 +44,7 @@ class HoldToTalk(
         }
     }
 
-    fun stop() {
+    override fun stop() {
         if (!holding) return
         holding = false
         // The recognizer thread then sends what it heard last to onFinalResult.
@@ -50,7 +52,7 @@ class HoldToTalk(
     }
 
     /** Leaves the microphone and frees the model, for when the screen goes away. */
-    fun close() {
+    override fun close() {
         holding = false
         active = false
         service?.cancel()

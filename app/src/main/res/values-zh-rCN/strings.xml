@@ -67,4 +67,5 @@
     <string name="assistant_on">我是你手机的助手，所以可以发送你确认过的短信。</string>
     <string name="assistant_hint">请选择我作为数字助手，以便从这里发送短信。在此之前，短信会在“信息”应用中打开。</string>
     <string name="assistant_choose">选择助手</string>
+    <string name="voice_languages">%1$s MB · %2$s</string>
 </resources>

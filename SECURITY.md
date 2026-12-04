@@ -16,8 +16,9 @@ Its design limits what it can do with them:
 - **The API key stays on the phone.** It lives in the app's private preferences. Cloud backup and device-to-device
   transfer are both off (`allowBackup=false`, `data_extraction_rules.xml`).
 - **Voice is on-device.** The microphone is open only while you hold Space or Talk. Speech is recognized on the
-  phone by Vosk; no sound leaves it. There is no wake word and nothing listens in the background. The speech model
-  is downloaded from alphacephei.com only when you ask, and is checked against a built-in SHA-256 before it is unpacked, and for paths that would leave its folder.
+  phone by Vosk (small) or sherpa-onnx (Canary 180M, optional); no sound leaves it. There is no wake word and nothing listens in the background. Each speech model
+  is downloaded only when you ask (Vosk from alphacephei.com, Canary from GitHub), and is checked against a built-in
+  SHA-256 (and size) before it is unpacked, and for paths that would leave its folder.
 - **Contacts stay on the phone.** They are read only to find who a text is for; they never reach the model.
 - **A text is sent only when you press Send, and only while Cosgrove is your phone's digital assistant.** Google
   Play allows SEND_SMS for the registered default assistant, so the app checks `RoleManager` before every send; if it

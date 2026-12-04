@@ -67,4 +67,5 @@
     <string name="assistant_on">أنا مساعد هاتفك، لذا يمكنني إرسال الرسائل التي تؤكدها.</string>
     <string name="assistant_hint">اخترني مساعدًا رقميًا لإرسال الرسائل من هنا. إلى ذلك الحين تُفتح في الرسائل.</string>
     <string name="assistant_choose">اختيار المساعد</string>
+    <string name="voice_languages">%1$s MB · %2$s</string>
 </resources>

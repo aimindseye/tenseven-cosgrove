@@ -19,6 +19,9 @@ interface AssistantActions {
 
     fun removeVoice()
 
+    /** Chooses which speech model hold-to-talk uses (a speech model id from the catalogue). */
+    fun chooseVoice(id: String)
+
     /** Opens the phone's setting for the default digital assistant. */
     fun chooseAssistant()
 

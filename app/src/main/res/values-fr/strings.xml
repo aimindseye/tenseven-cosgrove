@@ -67,4 +67,5 @@
     <string name="assistant_on">Je suis l\'assistant de votre téléphone, je peux donc envoyer les SMS que vous confirmez.</string>
     <string name="assistant_hint">Choisissez-moi comme assistant numérique pour envoyer des SMS d\'ici. D\'ici là, ils s\'ouvrent dans Messages.</string>
     <string name="assistant_choose">Choisir l\'assistant</string>
+    <string name="voice_languages">%1$s MB · %2$s</string>
 </resources>

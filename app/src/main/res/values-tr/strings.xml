@@ -67,4 +67,5 @@
     <string name="assistant_on">Telefonunuzun asistanıyım, bu yüzden onayladığınız mesajları gönderebilirim.</string>
     <string name="assistant_hint">Buradan mesaj göndermek için beni dijital asistanınız olarak seçin. O zamana kadar Mesajlar\'da açılır.</string>
     <string name="assistant_choose">Asistan seç</string>
+    <string name="voice_languages">%1$s MB · %2$s</string>
 </resources>

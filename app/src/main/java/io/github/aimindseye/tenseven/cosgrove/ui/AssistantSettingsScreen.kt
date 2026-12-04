@@ -23,12 +23,14 @@ import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantText.t
 import io.github.aimindseye.tenseven.cosgrove.core.Persona
-import io.github.aimindseye.tenseven.cosgrove.core.Speech
+import io.github.aimindseye.tenseven.cosgrove.core.SpeechModel
+import io.github.aimindseye.tenseven.cosgrove.core.SpeechModels
 import io.github.aimindseye.tenseven.cosgrove.ui.design.ActionButton
 import io.github.aimindseye.tenseven.cosgrove.ui.design.ListRow
 import io.github.aimindseye.tenseven.cosgrove.ui.design.PageHeader
 import io.github.aimindseye.tenseven.cosgrove.ui.design.ScrollableScreen
 import io.github.aimindseye.tenseven.cosgrove.ui.design.SectionHeader
+import java.util.Locale
 
 /** Name, where answers come from, and the model. Saved on Done and on Back. */
 @Suppress("LongMethod") // One form, read top to bottom.
@@ -118,6 +120,15 @@ private fun VoiceSection(
 ) {
     SectionHeader(t("voice"))
     Text(t("voice_detail"), style = MaterialTheme.typography.bodyMedium)
+    SpeechModels.ALL.forEach { model ->
+        ListRow(
+            title = model.name,
+            subtitle = voiceSubtitle(model),
+            selected = state.settings.speechModel == model.id,
+            onClick = { actions.chooseVoice(model.id) },
+        )
+    }
+    val chosen = SpeechModels.byId(state.settings.speechModel)
     when {
         state.voiceDownloading -> {
             Unit
@@ -129,7 +140,7 @@ private fun VoiceSection(
 
         else -> {
             ActionButton(
-                text = t("voice_download", Speech.MODEL_MB.toString()),
+                text = t("voice_download", chosen.megabytes.toString()),
                 onClick = actions::downloadVoice,
             )
         }
@@ -169,6 +180,15 @@ private fun ConnectionFields(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+}
+
+/** "154 MB · English, Deutsch, español, français" */
+private fun voiceSubtitle(model: SpeechModel): String {
+    val names =
+        model.languages.joinToString(", ") {
+            Locale.forLanguageTag(it).let { locale -> locale.getDisplayLanguage(locale) }
+        }
+    return t("voice_languages", model.megabytes.toString(), names)
 }
 
 private fun providerLabel(provider: AssistantProvider): String =

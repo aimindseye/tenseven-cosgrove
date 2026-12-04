@@ -35,6 +35,8 @@ data class AssistantSettings(
     val apiKey: String = "",
     val model: String = "",
     val appearance: Appearance = Appearance.Phone,
+    /** The id of the chosen speech model in [SpeechModels]. */
+    val speechModel: String = SpeechModels.DEFAULT.id,
 ) {
     /**
      * The API base the requests go to, or why there is none yet. Ollama gets exactly one /v1; a

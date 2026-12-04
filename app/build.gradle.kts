@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -25,6 +26,53 @@ val releaseStoreFile = signingValue("storeFile", "TENSEVEN_KEYSTORE")
 val releaseStorePassword = signingValue("storePassword", "TENSEVEN_KEYSTORE_PASSWORD")
 val releaseKeyAlias = signingValue("keyAlias", "TENSEVEN_KEY_ALIAS")
 val releaseKeyPassword = signingValue("keyPassword", "TENSEVEN_KEY_PASSWORD")
+// sherpa-onnx's native speech engine (Apache-2.0) is not on Maven Central, so the build downloads the pinned release,
+// checks its SHA-256 and unpacks only the two arm64 libraries the app needs. Bump the version, the hash and the vendored
+// Kotlin API under src/vendor together (see THIRD_PARTY_NOTICES.md).
+val sherpaOnnxVersion = "2.0.3"
+val sherpaOnnxSha256 = "2a30b222abae6d5cf544df4a1c27944279449c25dbb9c755097189cb45db1df0"
+val sherpaOnnxArchive = layout.buildDirectory.file("sherpa/sherpa-onnx-android.tar.bz2")
+
+val downloadSherpaOnnx by tasks.registering {
+    val archive = sherpaOnnxArchive.get().asFile
+    val url =
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$sherpaOnnxVersion/" +
+            "sherpa-onnx-v$sherpaOnnxVersion-android.tar.bz2"
+    inputs.property("sha256", sherpaOnnxSha256)
+    outputs.file(archive)
+    doLast {
+        fun sha256(file: File): String =
+            MessageDigest
+                .getInstance("SHA-256")
+                .digest(file.readBytes())
+                .joinToString("") { "%02x".format(it) }
+        if (!archive.isFile || sha256(archive) != sherpaOnnxSha256) {
+            archive.parentFile.mkdirs()
+            var attempt = 0
+            while (!archive.isFile || sha256(archive) != sherpaOnnxSha256) {
+                attempt++
+                runCatching { uri(url).toURL().openStream().use { input -> archive.outputStream().use { input.copyTo(it) } } }
+                if (attempt >= 4 && (!archive.isFile || sha256(archive) != sherpaOnnxSha256)) {
+                    archive.delete()
+                    throw GradleException("Could not download sherpa-onnx $sherpaOnnxVersion with the expected SHA-256 from $url")
+                }
+                if (!archive.isFile || sha256(archive) != sherpaOnnxSha256) Thread.sleep(attempt * 3000L)
+            }
+        }
+    }
+}
+
+val unpackSherpaOnnx by tasks.registering(Copy::class) {
+    dependsOn(downloadSherpaOnnx)
+    from(tarTree(resources.bzip2(sherpaOnnxArchive.get().asFile))) {
+        include("**/jniLibs/arm64-v8a/libonnxruntime.so", "**/jniLibs/arm64-v8a/libsherpa-onnx-jni.so")
+    }
+    into(layout.buildDirectory.dir("sherpa/unpacked"))
+    includeEmptyDirs = false
+}
+
+tasks.named("preBuild") { dependsOn(unpackSherpaOnnx) }
+
 val releaseSigned =
     releaseStoreFile != null && releaseStorePassword != null && releaseKeyAlias != null && releaseKeyPassword != null
 
@@ -39,10 +87,16 @@ android {
         // tools/build-release.sh passes -Ptenseven.versionName and -Ptenseven.versionCode for a release.
         versionCode = (project.findProperty("tenseven.versionCode") as String?)?.toInt() ?: 1
         versionName = (project.findProperty("tenseven.versionName") as String?) ?: "0.1.0"
-        // Vosk's speech engine is native; the Titan 2 is arm64, and one ABI keeps the APK small.
+        // Vosk and sherpa-onnx are native; the Titan 2 is arm64, and one ABI keeps the APK small.
         ndk {
             abiFilters += "arm64-v8a"
         }
+    }
+
+    sourceSets.getByName("main") {
+        // The native engine's Kotlin API, vendored from the same sherpa-onnx release.
+        java.srcDir("src/vendor/kotlin")
+        jniLibs.srcDir(layout.buildDirectory.dir("sherpa/unpacked/jniLibs"))
     }
 
     signingConfigs {
@@ -87,6 +141,17 @@ android {
     }
 }
 
+// The vendored sherpa-onnx Kotlin API is third-party code; it does not count towards coverage.
+kover {
+    reports {
+        filters {
+            excludes {
+                packages("com.k2fsa.sherpa.onnx")
+            }
+        }
+    }
+}
+
 dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
@@ -95,6 +160,7 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.vosk.android)
+    implementation(libs.commons.compress)
 
     testImplementation(libs.junit)
 }

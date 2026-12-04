@@ -67,4 +67,5 @@
     <string name="assistant_on">Ich bin der Assistent deines Telefons und kann die Nachrichten senden, die du bestätigst.</string>
     <string name="assistant_hint">Wähle mich als digitalen Assistenten, um Nachrichten von hier zu senden. Bis dahin öffnen sie sich in Nachrichten.</string>
     <string name="assistant_choose">Assistent wählen</string>
+    <string name="voice_languages">%1$s MB · %2$s</string>
 </resources>

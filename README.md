@@ -17,8 +17,9 @@ There is no Cosgrove account, server or analytics.
 
 - **Chat** with Ollama, LM Studio, llama.cpp or any server with an OpenAI-style API, or a hosted provider with your key.
   Plain http is accepted only for addresses on your own network; hosted providers are always https.
-- **Hold to talk.** Hold Space in an empty box (or the Talk button) and speak. Speech is recognized on the phone by Vosk;
-  the 40 MB English model is downloaded only when you ask for it in Settings. No wake word, nothing listens in the
+- **Hold to talk.** Hold Space in an empty box (or the Talk button) and speak. Speech is recognized on the phone. Pick a model in
+  Settings: Vosk small (40 MB, English) or Canary 180M (154 MB, English, German, Spanish, French, with punctuation);
+  either is downloaded only when you ask for it. The Canary engine adds about 12 MB of native libraries to the APK. No wake word, nothing listens in the
   background.
 - **Prepare a text.** "text Anna: running late" (or ask him to) finds the contact on the phone and shows a confirm
   card. **Send text** sends it, but only while Cosgrove is your phone's digital assistant (Settings > Phone assistant
