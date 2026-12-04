@@ -17,7 +17,7 @@ Its design limits what it can do with them:
   transfer are both off (`allowBackup=false`, `data_extraction_rules.xml`).
 - **Voice is on-device.** The microphone is open only while you hold Space or Talk. Speech is recognized on the
   phone by Vosk; no sound leaves it. There is no wake word and nothing listens in the background. The speech model
-  is downloaded from alphacephei.com only when you ask, and is checked for paths that would leave its folder.
+  is downloaded from alphacephei.com only when you ask, and is checked against a built-in SHA-256 before it is unpacked, and for paths that would leave its folder.
 - **Contacts stay on the phone.** They are read only to find who a text is for; they never reach the model.
 - **Cosgrove never sends a text itself.** It has no SEND_SMS permission. It opens the Messages app with the text
   filled in and you send it there. CI fails if the release APK requests SMS, call-log, call or location permissions.

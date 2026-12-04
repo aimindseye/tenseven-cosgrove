@@ -11,6 +11,15 @@ object Speech {
     const val MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"
     const val MODEL_MB = 40
 
+    /** SHA-256 of the model archive above; a download that does not match is thrown away, never unpacked. */
+    const val MODEL_SHA256 = "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498"
+
+    /** [digest] as lower-case hex. */
+    fun hex(digest: ByteArray): String = digest.joinToString("") { "%02x".format(it) }
+
+    /** True when [digestHex] is the model archive's hash. */
+    fun isModel(digestHex: String): Boolean = digestHex.equals(MODEL_SHA256, ignoreCase = true)
+
     /** The words in one of the recognizer's results, such as {"text": "good morning"}. */
     fun textOf(json: String): String = (Json.at(Json.parse(json), "text") as? String).orEmpty().trim()
 

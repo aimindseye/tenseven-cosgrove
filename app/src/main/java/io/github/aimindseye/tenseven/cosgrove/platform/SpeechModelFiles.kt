@@ -6,6 +6,8 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+import java.security.DigestInputStream
+import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 /** The speech model in Cosgrove's own storage, outside backups: fetched on request, removable. */
@@ -18,23 +20,44 @@ class SpeechModelFiles(
 
     val ready: Boolean get() = marker.isFile
 
-    /** Downloads and unpacks the model; blocking, so call it off the main thread. */
+    /**
+     * Downloads the model archive, checks its SHA-256 against [Speech.MODEL_SHA256] and only then unpacks it.
+     * Blocking, so call it off the main thread. A mismatch deletes the download and returns false.
+     */
     fun download(): Boolean {
         val partial = File(root, "en-us.part")
+        val archive = File(root, "en-us.zip.part")
         partial.deleteRecursively()
-        val connection = URI(Speech.MODEL_URL).toURL().openConnection() as HttpURLConnection
+        archive.delete()
+        root.mkdirs()
         return try {
+            fetch(archive)
+            ZipInputStream(archive.inputStream().buffered()).use { zip -> unpack(zip, partial) }
+            dir.deleteRecursively()
+            if (!partial.renameTo(dir)) throw IOException("rename")
+            marker.writeText("")
+            true
+        } catch (_: IOException) {
+            partial.deleteRecursively()
+            false
+        } finally {
+            archive.delete()
+        }
+    }
+
+    /** Saves the model archive to [archive] and throws unless its SHA-256 is [Speech.MODEL_SHA256]. */
+    private fun fetch(archive: File) {
+        val connection = URI(Speech.MODEL_URL).toURL().openConnection() as HttpURLConnection
+        try {
             connection.connectTimeout = CONNECT_MS
             connection.readTimeout = READ_MS
             val code = connection.responseCode
             if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
-            ZipInputStream(connection.inputStream.buffered()).use { zip -> unpack(zip, partial) }
-            dir.deleteRecursively()
-            if (!partial.renameTo(dir)) throw IOException("rename")
-            marker.createNewFile()
-        } catch (_: IOException) {
-            partial.deleteRecursively()
-            false
+            val digest = MessageDigest.getInstance("SHA-256")
+            DigestInputStream(connection.inputStream, digest).use { input ->
+                archive.outputStream().use { input.copyTo(it) }
+            }
+            if (!Speech.isModel(Speech.hex(digest.digest()))) throw IOException("checksum")
         } finally {
             connection.disconnect()
         }
