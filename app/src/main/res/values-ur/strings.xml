@@ -67,4 +67,5 @@
     <string name="assistant_on">میں آپ کے فون کا اسسٹنٹ ہوں، اس لیے آپ کے تصدیق کردہ پیغامات بھیج سکتا ہوں۔</string>
     <string name="assistant_hint">یہاں سے پیغامات بھیجنے کے لیے مجھے اپنا ڈیجیٹل اسسٹنٹ منتخب کریں۔ تب تک وہ پیغامات ایپ میں کھلتے ہیں۔</string>
     <string name="assistant_choose">اسسٹنٹ منتخب کریں</string>
+    <string name="voice_languages">%1$s MB · %2$s</string>
 </resources>

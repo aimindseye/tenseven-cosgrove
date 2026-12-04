@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.aimindseye.tenseven.cosgrove.core.Appearance
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
+import io.github.aimindseye.tenseven.cosgrove.core.SpeechModels
 
 /**
  * Settings in Cosgrove's own preferences. The app is never backed up (allowBackup=false), so an
@@ -23,6 +24,7 @@ class AssistantStore(
             apiKey = preferences.getString(KEY_API_KEY, null).orEmpty(),
             model = preferences.getString(KEY_MODEL, null).orEmpty(),
             appearance = Appearance.byName(preferences.getString(KEY_APPEARANCE, null)),
+            speechModel = SpeechModels.byId(preferences.getString(KEY_SPEECH_MODEL, null)).id,
         )
 
     fun save(settings: AssistantSettings) {
@@ -34,6 +36,7 @@ class AssistantStore(
             .putString(KEY_API_KEY, settings.apiKey)
             .putString(KEY_MODEL, settings.model)
             .putString(KEY_APPEARANCE, settings.appearance.name)
+            .putString(KEY_SPEECH_MODEL, settings.speechModel)
             .apply()
     }
 
@@ -45,5 +48,6 @@ class AssistantStore(
         const val KEY_API_KEY = "api_key"
         const val KEY_MODEL = "model"
         const val KEY_APPEARANCE = "appearance"
+        const val KEY_SPEECH_MODEL = "speech_model"
     }
 }

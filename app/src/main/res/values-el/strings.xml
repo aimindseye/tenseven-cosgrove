@@ -67,4 +67,5 @@
     <string name="assistant_on">Είμαι ο βοηθός του τηλεφώνου σας, οπότε μπορώ να στέλνω τα μηνύματα που επιβεβαιώνετε.</string>
     <string name="assistant_hint">Επιλέξτε με ως ψηφιακό βοηθό για να στέλνω μηνύματα από εδώ. Μέχρι τότε ανοίγουν στα Μηνύματα.</string>
     <string name="assistant_choose">Επιλογή βοηθού</string>
+    <string name="voice_languages">%1$s MB · %2$s</string>
 </resources>

@@ -38,6 +38,8 @@ subprojects {
         android.set(true)
         ignoreFailures.set(!strictQuality.get())
         outputToConsole.set(true)
+        // The vendored sherpa-onnx Kotlin API is third-party code kept exactly as released.
+        filter { exclude("**/src/vendor/**") }
         reporters {
             reporter(ReporterType.CHECKSTYLE)
             reporter(ReporterType.SARIF)

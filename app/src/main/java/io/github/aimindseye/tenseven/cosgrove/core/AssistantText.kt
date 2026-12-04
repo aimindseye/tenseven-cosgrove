@@ -60,6 +60,7 @@ object AssistantText {
             "voice_detail" to
                 "Hold Space in an empty message box, or hold Talk, and speak (English for now). " +
                 "Speech becomes text on this phone and waits for you to send it. Nothing listens unless you hold.",
+            "voice_languages" to "%1\$s MB · %2\$s",
             "voice_download" to "Download speech model (%1\$s MB)",
             "voice_downloading" to "Downloading the speech model…",
             "voice_ready" to "Speech model ready.",

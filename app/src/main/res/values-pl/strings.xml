@@ -67,4 +67,5 @@
     <string name="assistant_on">Jestem asystentem Twojego telefonu, więc mogę wysyłać wiadomości, które potwierdzisz.</string>
     <string name="assistant_hint">Wybierz mnie jako asystenta cyfrowego, aby wysyłać wiadomości stąd. Do tego czasu otwierają się w Wiadomościach.</string>
     <string name="assistant_choose">Wybierz asystenta</string>
+    <string name="voice_languages">%1$s MB · %2$s</string>
 </resources>

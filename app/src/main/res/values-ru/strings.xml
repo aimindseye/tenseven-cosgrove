@@ -67,4 +67,5 @@
     <string name="assistant_on">Я ассистент вашего телефона, поэтому могу отправлять сообщения, которые вы подтвердите.</string>
     <string name="assistant_hint">Выберите меня цифровым ассистентом, чтобы отправлять сообщения отсюда. Пока этого нет, они открываются в приложении «Сообщения».</string>
     <string name="assistant_choose">Выбрать ассистента</string>
+    <string name="voice_languages">%1$s MB · %2$s</string>
 </resources>
