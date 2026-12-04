@@ -1,6 +1,7 @@
 package io.github.aimindseye.tenseven.cosgrove.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,5 +46,18 @@ class SpeechAndPlanTest {
         assertEquals("http://192.168.1.20:11434/v1", send.base)
         assertTrue(send.body.contains("\"llama3.2\""))
         assertEquals(AskPlan.Send("https://api.groq.com/openai/v1", ""), AskPlan.target(groq.copy(apiKey = "k")))
+    }
+
+    @Test
+    fun onlyTheKnownModelArchiveIsAccepted() {
+        val abc =
+            java.security.MessageDigest
+                .getInstance("SHA-256")
+                .digest("abc".toByteArray())
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", Speech.hex(abc))
+        assertEquals(64, Speech.MODEL_SHA256.length)
+        assertTrue(Speech.isModel(Speech.MODEL_SHA256.uppercase()))
+        assertFalse(Speech.isModel(Speech.hex(abc)))
+        assertFalse(Speech.isModel(""))
     }
 }
