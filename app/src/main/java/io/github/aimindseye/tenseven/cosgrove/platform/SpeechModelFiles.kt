@@ -118,9 +118,10 @@ class SpeechModelFiles(
         entry: TarArchiveEntry,
         into: File,
     ) {
-        val name = entry.name.substringAfterLast('/')
-        if (!entry.isDirectory && name in SHERPA_FILES) {
-            File(into, name).outputStream().use { tar.copyTo(it) }
+        // The file name written is our own constant, never text from the archive.
+        val wanted = SHERPA_FILES.firstOrNull { it == entry.name.substringAfterLast('/') }
+        if (!entry.isDirectory && wanted != null) {
+            File(into, wanted).outputStream().use { tar.copyTo(it) }
         }
     }
 

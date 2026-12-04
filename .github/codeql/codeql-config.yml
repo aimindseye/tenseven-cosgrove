@@ -1,0 +1,4 @@
+name: Cosgrove CodeQL
+paths-ignore:
+  # Upstream sherpa-onnx Kotlin API (Apache-2.0), vendored unchanged; see THIRD_PARTY_NOTICES.md.
+  - app/src/vendor

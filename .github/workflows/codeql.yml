@@ -58,6 +58,7 @@ jobs:
         with:
           languages: java-kotlin
           build-mode: manual
+          config-file: ./.github/codeql/codeql-config.yml
           queries: security-and-quality
       # CodeQL traces the compiler processes this step starts, so nothing may be skipped or run elsewhere:
       # no Gradle build cache or up-to-date skips (--rerun-tasks), no Gradle daemon, and the Kotlin compiler in
