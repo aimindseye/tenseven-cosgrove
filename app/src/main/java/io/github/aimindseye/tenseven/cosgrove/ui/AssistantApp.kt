@@ -94,20 +94,21 @@ private fun ChatScreen(
             state.error?.let { message -> item { Note(message, error = true) } }
         }
         state.pendingSms?.let { pending ->
-            SmsCard(pending, actions, onChoose = { state.pendingSms = pending.copy(chosen = it) })
+            SmsCard(pending, state.isAssistant, actions, onChoose = { state.pendingSms = pending.copy(chosen = it) })
         }
         MessageBox(state, name, actions)
     }
 }
 
 /**
- * The text waiting for the owner: who it goes to, the words, and Open in Messages. Cosgrove never sends
- * a text; the owner sends it from Messages. A contact with several numbers shows each one to pick from.
- * The button never takes focus by itself, so an Enter typed while the card appears cannot press it.
+ * The text waiting for the owner: who it goes to, the words, and Send (only while Cosgrove is the phone's
+ * assistant) or Open in Messages. A contact with several numbers shows each one to pick from. Nothing is sent
+ * until a button is pressed, and none takes focus by itself, so an Enter typed while the card appears cannot press it.
  */
 @Composable
 private fun SmsCard(
     pending: PendingSms,
+    canSend: Boolean,
     actions: AssistantActions,
     onChoose: (Int) -> Unit,
 ) {
@@ -142,10 +143,15 @@ private fun SmsCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
             ) {
-                ActionButton(
-                    text = t("sms_in_messages"),
-                    onClick = { actions.answerSms(SmsAnswer.InMessages) },
-                )
+                if (canSend) {
+                    ActionButton(text = t("sms_send"), onClick = { actions.answerSms(SmsAnswer.Send) })
+                    TextButton(onClick = { actions.answerSms(SmsAnswer.InMessages) }) { Text(t("sms_in_messages")) }
+                } else {
+                    ActionButton(
+                        text = t("sms_in_messages"),
+                        onClick = { actions.answerSms(SmsAnswer.InMessages) },
+                    )
+                }
                 TextButton(onClick = { actions.answerSms(SmsAnswer.Cancel) }) { Text(t("sms_cancel")) }
             }
         }

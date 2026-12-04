@@ -60,4 +60,12 @@
     <string name="appearance_phone">Phone theme</string>
     <string name="appearance_phone_detail">Uses your phone\'s colours and its light or dark setting.</string>
     <string name="appearance_tenseven">TenSeven</string>
+    <string name="sms_send">Send text</string>
+    <string name="sms_sent">Sent to %1$s.</string>
+    <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
+    <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
+    <string name="assistant">Phone assistant</string>
+    <string name="assistant_on">I\'m your phone\'s assistant, so I can send the texts you confirm.</string>
+    <string name="assistant_hint">Choose me as your digital assistant to send texts from here. Until then they open in Messages.</string>
+    <string name="assistant_choose">Choose assistant</string>
 </resources>

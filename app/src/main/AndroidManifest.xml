@@ -2,9 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Answers come from the owner's own server or a hosted provider they chose. No location or files. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Contacts find who a text is for, on the phone; they never reach the model. Texts are never sent by this
-         app: it opens the Messages app with the text filled in, and the owner sends it there. -->
+    <!-- Contacts find who a text is for, on the phone; they never reach the model. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Texts are sent from here only while Cosgrove is the registered default assistant (Google Play allows SEND_SMS
+         for that role; PhoneActions checks RoleManager first), and only after the owner presses Send. Otherwise the
+         text opens in the Messages app. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <!-- Hold-to-talk only: the microphone is open while the owner holds Space or Talk, and the
          sound is recognized on the phone. Never in the background, never a wake word. -->

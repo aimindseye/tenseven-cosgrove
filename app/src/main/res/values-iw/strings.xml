@@ -59,4 +59,12 @@
     <string name="appearance_phone">ערכת הנושא של הטלפון</string>
     <string name="appearance_phone_detail">משתמש בצבעי הטלפון שלך ובהגדרת המצב הבהיר או הכהה שלו.</string>
     <string name="appearance_tenseven">TenSeven</string>
+    <string name="sms_send">Send text</string>
+    <string name="sms_sent">Sent to %1$s.</string>
+    <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
+    <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
+    <string name="assistant">עוזר הטלפון</string>
+    <string name="assistant_on">אני העוזר של הטלפון שלך, ולכן אני יכול לשלוח את ההודעות שאישרת.</string>
+    <string name="assistant_hint">בחר בי כעוזר דיגיטלי כדי לשלוח הודעות מכאן. עד אז הן נפתחות באפליקציית ההודעות.</string>
+    <string name="assistant_choose">בחירת עוזר</string>
 </resources>

@@ -59,4 +59,12 @@
     <string name="appearance_phone">手机主题</string>
     <string name="appearance_phone_detail">使用手机的颜色及其浅色或深色设置。</string>
     <string name="appearance_tenseven">TenSeven</string>
+    <string name="sms_send">Send text</string>
+    <string name="sms_sent">Sent to %1$s.</string>
+    <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
+    <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
+    <string name="assistant">手机助手</string>
+    <string name="assistant_on">我是你手机的助手，所以可以发送你确认过的短信。</string>
+    <string name="assistant_hint">请选择我作为数字助手，以便从这里发送短信。在此之前，短信会在“信息”应用中打开。</string>
+    <string name="assistant_choose">选择助手</string>
 </resources>
