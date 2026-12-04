@@ -27,6 +27,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -34,10 +36,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import io.github.aimindseye.tenseven.cosgrove.core.Appearance
 
 private val TouchTarget = 48.dp
 private val ListRowHeight = 56.dp
@@ -72,13 +76,29 @@ private val LightColors: ColorScheme =
         outlineVariant = Color(0xFFC4CAD2),
     )
 
-/** TenSeven look: black in dark mode with the blue accent, following the phone's light or dark setting. */
+/** The phone's colours (Material You, Android 12+) or TenSeven's black with the blue accent; both follow light/dark. */
 @Composable
 fun CosgroveTheme(
     window: Window,
+    appearance: Appearance,
     content: @Composable () -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
+    val context = LocalContext.current
+    val colors =
+        when {
+            appearance == Appearance.Phone -> {
+                if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+
+            dark -> {
+                DarkColors
+            }
+
+            else -> {
+                LightColors
+            }
+        }
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -89,7 +109,7 @@ fun CosgroveTheme(
             (view.context as? Activity)?.window?.let { WindowCompat.setDecorFitsSystemWindows(it, false) }
         }
     }
-    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, content = content)
+    MaterialTheme(colorScheme = colors, content = content)
 }
 
 /** Screen padding on all sides. */

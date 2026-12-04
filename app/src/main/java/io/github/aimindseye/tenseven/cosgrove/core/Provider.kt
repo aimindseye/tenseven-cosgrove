@@ -34,6 +34,7 @@ data class AssistantSettings(
     val address: String = "",
     val apiKey: String = "",
     val model: String = "",
+    val appearance: Appearance = Appearance.Phone,
 ) {
     /**
      * The API base the requests go to, or why there is none yet. Ollama gets exactly one /v1; a

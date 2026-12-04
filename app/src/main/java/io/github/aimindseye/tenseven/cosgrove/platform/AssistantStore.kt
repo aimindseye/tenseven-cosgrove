@@ -1,6 +1,7 @@
 package io.github.aimindseye.tenseven.cosgrove.platform
 
 import android.content.Context
+import io.github.aimindseye.tenseven.cosgrove.core.Appearance
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 
@@ -21,6 +22,7 @@ class AssistantStore(
             address = preferences.getString(KEY_ADDRESS, null).orEmpty(),
             apiKey = preferences.getString(KEY_API_KEY, null).orEmpty(),
             model = preferences.getString(KEY_MODEL, null).orEmpty(),
+            appearance = Appearance.byName(preferences.getString(KEY_APPEARANCE, null)),
         )
 
     fun save(settings: AssistantSettings) {
@@ -31,6 +33,7 @@ class AssistantStore(
             .putString(KEY_ADDRESS, settings.address)
             .putString(KEY_API_KEY, settings.apiKey)
             .putString(KEY_MODEL, settings.model)
+            .putString(KEY_APPEARANCE, settings.appearance.name)
             .apply()
     }
 
@@ -41,5 +44,6 @@ class AssistantStore(
         const val KEY_ADDRESS = "address"
         const val KEY_API_KEY = "api_key"
         const val KEY_MODEL = "model"
+        const val KEY_APPEARANCE = "appearance"
     }
 }

@@ -34,7 +34,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.aimindseye.tenseven.cosgrove"
-        minSdk = 30
+        minSdk = 34
         targetSdk = 36
         // tools/build-release.sh passes -Ptenseven.versionName and -Ptenseven.versionCode for a release.
         versionCode = (project.findProperty("tenseven.versionCode") as String?)?.toInt() ?: 1

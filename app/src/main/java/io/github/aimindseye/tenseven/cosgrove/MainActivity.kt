@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
         state.voiceReady = speechFiles.ready
         val actions = Actions()
         setContent {
-            CosgroveTheme(window = window) {
+            CosgroveTheme(window = window, appearance = state.settings.appearance) {
                 AssistantApp(state, actions)
             }
         }

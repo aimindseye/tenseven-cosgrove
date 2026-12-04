@@ -119,4 +119,12 @@ class CoreTest {
         assertTrue(Persona.system("Cosgrove").startsWith("You are Cosgrove,"))
         assertEquals(Persona.MAX_NAME, Persona.cleanName("x".repeat(40)).length)
     }
+
+    @Test
+    fun theAppearanceDefaultsToThePhonesTheme() {
+        assertEquals(Appearance.Phone, AssistantSettings().appearance)
+        assertEquals(Appearance.Phone, Appearance.byName(null))
+        assertEquals(Appearance.Phone, Appearance.byName("gone"))
+        assertEquals(Appearance.TenSeven, Appearance.byName("TenSeven"))
+    }
 }
