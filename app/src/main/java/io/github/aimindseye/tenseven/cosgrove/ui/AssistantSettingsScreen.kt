@@ -67,6 +67,7 @@ internal fun AssistantSettingsScreen(
             selected = edited.appearance == Appearance.TenSeven,
             onClick = { edited = edited.copy(appearance = Appearance.TenSeven) },
         )
+        AssistantRow(state, actions)
         SectionHeader(t("provider"))
         AssistantProvider.entries.forEach { provider ->
             ListRow(
@@ -183,3 +184,19 @@ private fun providerDetail(provider: AssistantProvider): String =
         AssistantProvider.Custom -> t("provider_custom_detail")
         else -> t("provider_hosted_detail", provider.company)
     }
+
+/** Texts are sent from Cosgrove only while he is the phone's digital assistant; this says so and opens the setting. */
+@Composable
+private fun AssistantRow(
+    state: AssistantState,
+    actions: AssistantActions,
+) {
+    SectionHeader(t("assistant"))
+    Text(
+        if (state.isAssistant) t("assistant_on") else t("assistant_hint"),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    if (!state.isAssistant) {
+        ActionButton(text = t("assistant_choose"), primary = false, onClick = actions::chooseAssistant)
+    }
+}

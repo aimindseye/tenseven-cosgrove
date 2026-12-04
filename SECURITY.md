@@ -19,8 +19,10 @@ Its design limits what it can do with them:
   phone by Vosk; no sound leaves it. There is no wake word and nothing listens in the background. The speech model
   is downloaded from alphacephei.com only when you ask, and is checked for paths that would leave its folder.
 - **Contacts stay on the phone.** They are read only to find who a text is for; they never reach the model.
-- **Cosgrove never sends a text itself.** It has no SEND_SMS permission. It opens the Messages app with the text
-  filled in and you send it there. CI fails if the release APK requests SMS, call-log, call or location permissions.
+- **A text is sent only when you press Send, and only while Cosgrove is your phone's digital assistant.** Google
+  Play allows SEND_SMS for the registered default assistant, so the app checks `RoleManager` before every send; if it
+  is not the assistant, the text opens in the Messages app for you to send there. It can read no SMS and no call log.
+  CI fails if the release APK requests READ_SMS, RECEIVE_SMS, call-log, call or location permissions.
 - **No accessibility service, no screen reading** (the assist context is ignored), no root, no background service.
 
 In scope: anything that could leak conversations, the API key, contacts or audio; intents other apps can send

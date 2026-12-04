@@ -59,4 +59,12 @@
     <string name="appearance_phone">Telefon teması</string>
     <string name="appearance_phone_detail">Telefonunuzun renklerini ve açık veya koyu ayarını kullanır.</string>
     <string name="appearance_tenseven">TenSeven</string>
+    <string name="sms_send">Send text</string>
+    <string name="sms_sent">Sent to %1$s.</string>
+    <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
+    <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
+    <string name="assistant">Telefon asistanı</string>
+    <string name="assistant_on">Telefonunuzun asistanıyım, bu yüzden onayladığınız mesajları gönderebilirim.</string>
+    <string name="assistant_hint">Buradan mesaj göndermek için beni dijital asistanınız olarak seçin. O zamana kadar Mesajlar\'da açılır.</string>
+    <string name="assistant_choose">Asistan seç</string>
 </resources>

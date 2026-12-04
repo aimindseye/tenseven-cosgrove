@@ -23,7 +23,8 @@ most useful contributions are fixes found on a real device, new provider compati
 
 ## Rules that do not bend
 
-- No analytics, no accessibility service, no SMS-sending, no background listening.
+- No analytics, no accessibility service, no SMS reading, no background listening. A text is sent only after the
+  owner presses Send and only while Cosgrove holds the assistant role.
 - Conversations are never written to storage; the API key is never logged, backed up or sent anywhere but the
   provider the owner chose.
 - No keys, keystores, device identifiers or personal data in the repository. Releases are signed locally with

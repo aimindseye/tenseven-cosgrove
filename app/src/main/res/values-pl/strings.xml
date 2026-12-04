@@ -59,4 +59,12 @@
     <string name="appearance_phone">Motyw telefonu</string>
     <string name="appearance_phone_detail">Używa kolorów telefonu oraz jego trybu jasnego lub ciemnego.</string>
     <string name="appearance_tenseven">TenSeven</string>
+    <string name="sms_send">Send text</string>
+    <string name="sms_sent">Sent to %1$s.</string>
+    <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
+    <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
+    <string name="assistant">Asystent telefonu</string>
+    <string name="assistant_on">Jestem asystentem Twojego telefonu, więc mogę wysyłać wiadomości, które potwierdzisz.</string>
+    <string name="assistant_hint">Wybierz mnie jako asystenta cyfrowego, aby wysyłać wiadomości stąd. Do tego czasu otwierają się w Wiadomościach.</string>
+    <string name="assistant_choose">Wybierz asystenta</string>
 </resources>

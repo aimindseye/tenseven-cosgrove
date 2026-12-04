@@ -59,4 +59,12 @@
     <string name="appearance_phone">휴대전화 테마</string>
     <string name="appearance_phone_detail">휴대전화의 색상과 라이트/다크 설정을 사용합니다.</string>
     <string name="appearance_tenseven">TenSeven</string>
+    <string name="sms_send">Send text</string>
+    <string name="sms_sent">Sent to %1$s.</string>
+    <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
+    <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
+    <string name="assistant">휴대전화 어시스턴트</string>
+    <string name="assistant_on">저는 휴대전화의 어시스턴트라서 확인하신 문자를 보낼 수 있습니다.</string>
+    <string name="assistant_hint">여기서 문자를 보내려면 저를 디지털 어시스턴트로 선택하세요. 그 전까지는 메시지 앱에서 열립니다.</string>
+    <string name="assistant_choose">어시스턴트 선택</string>
 </resources>

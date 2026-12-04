@@ -59,4 +59,12 @@
     <string name="appearance_phone">Тема телефона</string>
     <string name="appearance_phone_detail">Использует цвета телефона и его светлый или тёмный режим.</string>
     <string name="appearance_tenseven">TenSeven</string>
+    <string name="sms_send">Send text</string>
+    <string name="sms_sent">Sent to %1$s.</string>
+    <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
+    <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
+    <string name="assistant">Ассистент телефона</string>
+    <string name="assistant_on">Я ассистент вашего телефона, поэтому могу отправлять сообщения, которые вы подтвердите.</string>
+    <string name="assistant_hint">Выберите меня цифровым ассистентом, чтобы отправлять сообщения отсюда. Пока этого нет, они открываются в приложении «Сообщения».</string>
+    <string name="assistant_choose">Выбрать ассистента</string>
 </resources>

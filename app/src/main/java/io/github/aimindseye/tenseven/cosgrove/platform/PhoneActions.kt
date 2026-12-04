@@ -1,11 +1,15 @@
 package io.github.aimindseye.tenseven.cosgrove.platform
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
+import android.telephony.SmsManager
+import android.telephony.SubscriptionManager
 import io.github.aimindseye.tenseven.cosgrove.core.Butler
 
 /** One number to text, with the name the owner will see on the confirm card. */
@@ -14,15 +18,28 @@ data class Recipient(
     val number: String,
 )
 
+/** How sending went. */
+enum class SmsResult { Sent, NotAssistant, NoSim, NotAllowed, Failed }
+
 /**
- * Cosgrove's hands on the phone: find who a text is for, and hand it to the Messages app once the owner has
- * confirmed. The owner sends it from there; Cosgrove never sends a text itself (no SEND_SMS permission).
- * Contacts are read on the phone and never reach the model.
+ * Cosgrove's hands on the phone: find who a text is for, and send it once the owner has confirmed. Google Play
+ * allows SEND_SMS for the registered default assistant, so a text is sent from here only while Cosgrove holds the
+ * assistant role; otherwise it is handed to the Messages app for the owner to send. Contacts are read on the phone
+ * and never reach the model.
  */
 class PhoneActions(
     private val context: Context,
 ) {
     fun canReadContacts(): Boolean = granted(Manifest.permission.READ_CONTACTS)
+
+    fun canSendSms(): Boolean = granted(Manifest.permission.SEND_SMS)
+
+    /** True while Cosgrove is the phone's digital assistant (Settings > Apps > Default apps). */
+    fun isAssistant(): Boolean {
+        val roles = context.getSystemService(RoleManager::class.java)
+        return roles != null && roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) &&
+            roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)
+    }
 
     /** Contacts whose name matches [to] (a number is its own recipient), best first, at most [MAX]. */
     fun recipients(to: String): List<Recipient> =
@@ -53,6 +70,38 @@ class PhoneActions(
         }
         return found
     }
+
+    /** Sends [body] to [number] from the default SMS SIM; only as the assistant, after Send was pressed. */
+    fun sendSms(
+        number: String,
+        body: String,
+    ): SmsResult {
+        val subscription = SubscriptionManager.getDefaultSmsSubscriptionId()
+        return when {
+            !isAssistant() -> SmsResult.NotAssistant
+            !canSendSms() -> SmsResult.NotAllowed
+            subscription == SubscriptionManager.INVALID_SUBSCRIPTION_ID -> SmsResult.NoSim
+            else -> send(subscription, number, body)
+        }
+    }
+
+    // sendSms checks SEND_SMS (canSendSms) and the assistant role before it calls this.
+    @SuppressLint("MissingPermission")
+    private fun send(
+        subscription: Int,
+        number: String,
+        body: String,
+    ): SmsResult =
+        runCatching {
+            val sms = context.getSystemService(SmsManager::class.java).createForSubscriptionId(subscription)
+            val parts = sms.divideMessage(body)
+            if (parts.size == 1) {
+                sms.sendTextMessage(number, null, body, null, null)
+            } else {
+                sms.sendMultipartTextMessage(number, null, parts, null, null)
+            }
+            SmsResult.Sent
+        }.getOrDefault(SmsResult.Failed)
 
     /** The text in the Messages app instead, for the owner to send there. */
     fun draftInMessages(
