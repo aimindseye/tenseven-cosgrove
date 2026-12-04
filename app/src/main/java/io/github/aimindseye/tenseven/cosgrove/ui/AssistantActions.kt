@@ -19,9 +19,12 @@ interface AssistantActions {
 
     fun removeVoice()
 
-    /** The text on the confirm card: hand it to Messages, or drop it. */
+    /** Opens the phone's setting for the default digital assistant. */
+    fun chooseAssistant()
+
+    /** The text on the confirm card: send it (as the assistant), hand it to Messages, or drop it. */
     fun answerSms(answer: SmsAnswer)
 }
 
-/** The confirm card's buttons. Cosgrove never sends a text itself. */
-enum class SmsAnswer { InMessages, Cancel }
+/** The confirm card's buttons. [Send] works only while Cosgrove is the assistant. */
+enum class SmsAnswer { Send, InMessages, Cancel }

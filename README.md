@@ -21,7 +21,8 @@ There is no Cosgrove account, server or analytics.
   the 40 MB English model is downloaded only when you ask for it in Settings. No wake word, nothing listens in the
   background.
 - **Prepare a text.** "text Anna: running late" (or ask him to) finds the contact on the phone and shows a confirm
-  card. Cosgrove never sends the text; **Open in Messages** hands it to your Messages app. Contacts never reach the model.
+  card. **Send text** sends it, but only while Cosgrove is your phone's digital assistant (Settings > Phone assistant
+  opens the phone's setting); otherwise **Open in Messages** hands it to Messages. Contacts never reach the model.
 - **Share to Cosgrove** from any app's share sheet; he also answers the system's assist gesture where you pick him.
 - **Phone theme** by default (Material You and light/dark); TenSeven black and blue is a choice in Settings > Appearance.
 - Keys: Enter sends, Shift+Enter is a new line, Menu opens Settings, hold Space (empty box) talks.
@@ -35,7 +36,7 @@ provider, voice download and hold-to-talk, a contact text, and share-to-Cosgrove
 app, and what cannot work without the ROM, is in [docs/STANDALONE_LIMITS.md](docs/STANDALONE_LIMITS.md).
 
 - Package: `io.github.aimindseye.tenseven.cosgrove`. `minSdk` 34 (Android 14, like the other TenSeven apps), arm64 only.
-- Permissions: INTERNET, READ_CONTACTS, RECORD_AUDIO. No SMS, call, location or accessibility.
+- Permissions: INTERNET, READ_CONTACTS, RECORD_AUDIO, SEND_SMS (assistant only). No SMS reading, call, location or accessibility.
 
 ## Release (GitHub install, signed)
 
@@ -59,7 +60,7 @@ same key for every release: Android refuses to update an app signed with a diffe
 
 | Workflow | What it checks |
 | --- | --- |
-| Android | Unit tests, debug and release builds, Android Lint, detekt, ktlint, Kover coverage, and that the release APK is not debuggable and requests no SMS, call-log, call or location permission |
+| Android | Unit tests, debug and release builds, Android Lint, detekt, ktlint, Kover coverage, and that the release APK is not debuggable and requests no SMS-reading, call-log, call or location permission |
 | Checks | `tests/run.sh`: shellcheck, XML, no tracked keys or `local.properties`, no forbidden permissions |
 | CodeQL | GitHub code scanning for Kotlin (security-and-quality queries), weekly and on code changes |
 | Security | Gitleaks over the whole history and a MobSF source scan, weekly and on every change |

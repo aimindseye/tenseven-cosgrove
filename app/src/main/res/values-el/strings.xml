@@ -59,4 +59,12 @@
     <string name="appearance_phone">Θέμα τηλεφώνου</string>
     <string name="appearance_phone_detail">Χρησιμοποιεί τα χρώματα του τηλεφώνου σας και τη φωτεινή ή σκούρα ρύθμισή του.</string>
     <string name="appearance_tenseven">TenSeven</string>
+    <string name="sms_send">Send text</string>
+    <string name="sms_sent">Sent to %1$s.</string>
+    <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
+    <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
+    <string name="assistant">Βοηθός τηλεφώνου</string>
+    <string name="assistant_on">Είμαι ο βοηθός του τηλεφώνου σας, οπότε μπορώ να στέλνω τα μηνύματα που επιβεβαιώνετε.</string>
+    <string name="assistant_hint">Επιλέξτε με ως ψηφιακό βοηθό για να στέλνω μηνύματα από εδώ. Μέχρι τότε ανοίγουν στα Μηνύματα.</string>
+    <string name="assistant_choose">Επιλογή βοηθού</string>
 </resources>

@@ -59,4 +59,12 @@
     <string name="appearance_phone">سمة الهاتف</string>
     <string name="appearance_phone_detail">يستخدم ألوان هاتفك وإعداد الوضع الفاتح أو الداكن.</string>
     <string name="appearance_tenseven">TenSeven</string>
+    <string name="sms_send">Send text</string>
+    <string name="sms_sent">Sent to %1$s.</string>
+    <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
+    <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
+    <string name="assistant">مساعد الهاتف</string>
+    <string name="assistant_on">أنا مساعد هاتفك، لذا يمكنني إرسال الرسائل التي تؤكدها.</string>
+    <string name="assistant_hint">اخترني مساعدًا رقميًا لإرسال الرسائل من هنا. إلى ذلك الحين تُفتح في الرسائل.</string>
+    <string name="assistant_choose">اختيار المساعد</string>
 </resources>

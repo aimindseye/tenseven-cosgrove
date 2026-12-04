@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.provider.Settings
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,6 +24,7 @@ import io.github.aimindseye.tenseven.cosgrove.platform.AssistantStore
 import io.github.aimindseye.tenseven.cosgrove.platform.CallResult
 import io.github.aimindseye.tenseven.cosgrove.platform.HoldToTalk
 import io.github.aimindseye.tenseven.cosgrove.platform.PhoneActions
+import io.github.aimindseye.tenseven.cosgrove.platform.SmsResult
 import io.github.aimindseye.tenseven.cosgrove.platform.SpeechModelFiles
 import io.github.aimindseye.tenseven.cosgrove.ui.AssistantActions
 import io.github.aimindseye.tenseven.cosgrove.ui.AssistantApp
@@ -36,8 +38,8 @@ import java.util.concurrent.Executors
 /**
  * Cosgrove, an AI assistant: a chat with a language model on the owner's own server (Ollama)
  * or a hosted provider under their own key. He answers, and he can prepare a text message
- * ("text Anna: running late", or the model's SEND_SMS line); the owner confirms each one and sends it from
- * Messages. He also answers the system's assist gesture (ACTION_ASSIST) when picked as the digital assistant.
+ * ("text Anna: running late", or the model's SEND_SMS line); the owner confirms each one. Sent from here only
+ * while he is the phone's digital assistant (ACTION_ASSIST, Play's rule for SEND_SMS); otherwise it opens in Messages.
  */
 class MainActivity : ComponentActivity() {
     private val store by lazy { AssistantStore(this) }
@@ -71,6 +73,15 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+    private val askSendSms =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                sendSms()
+            } else {
+                state.error = t("sms_send_permission")
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -89,6 +100,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        state.isAssistant = phone.isAssistant()
     }
 
     /** Leaving the screen lets go of the microphone at once. */
@@ -191,6 +207,31 @@ class MainActivity : ComponentActivity() {
         }
         state.pendingSms = PendingSms(action, choices)
         state.turns.add(ChatTurn(fromOwner = false, text = t("sms_ready", choices.first().name)))
+    }
+
+    /** The owner pressed Send on the confirm card. Only an assistant can send; otherwise Messages opens. */
+    private fun sendSms() {
+        val pending = state.pendingSms ?: return
+        when {
+            !phone.isAssistant() -> smsInMessages()
+            !phone.canSendSms() -> askSendSms.launch(Manifest.permission.SEND_SMS)
+            else -> sendConfirmed(pending)
+        }
+    }
+
+    private fun sendConfirmed(pending: PendingSms) {
+        val to = pending.recipient
+        state.pendingSms = null
+        when (phone.sendSms(to.number, pending.action.body)) {
+            SmsResult.Sent -> {
+                state.turns.add(ChatTurn(fromOwner = false, text = t("sms_sent", to.name)))
+            }
+
+            SmsResult.NotAssistant, SmsResult.NoSim, SmsResult.NotAllowed, SmsResult.Failed -> {
+                phone.draftInMessages(to.number, pending.action.body)
+                state.turns.add(ChatTurn(fromOwner = false, text = t("sms_draft")))
+            }
+        }
     }
 
     private fun smsInMessages() {
@@ -327,8 +368,11 @@ class MainActivity : ComponentActivity() {
 
         override fun removeVoice() = this@MainActivity.removeVoice()
 
+        override fun chooseAssistant() = startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
+
         override fun answerSms(answer: SmsAnswer) =
             when (answer) {
+                SmsAnswer.Send -> this@MainActivity.sendSms()
                 SmsAnswer.InMessages -> smsInMessages()
                 SmsAnswer.Cancel -> cancelSms()
             }

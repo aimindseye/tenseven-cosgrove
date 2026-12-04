@@ -59,4 +59,12 @@
     <string name="appearance_phone">फ़ोन की थीम</string>
     <string name="appearance_phone_detail">आपके फ़ोन के रंग और उसकी लाइट या डार्क सेटिंग इस्तेमाल करता है।</string>
     <string name="appearance_tenseven">TenSeven</string>
+    <string name="sms_send">Send text</string>
+    <string name="sms_sent">Sent to %1$s.</string>
+    <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
+    <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
+    <string name="assistant">फ़ोन असिस्टेंट</string>
+    <string name="assistant_on">मैं आपके फ़ोन का असिस्टेंट हूँ, इसलिए आपके पुष्टि किए संदेश भेज सकता हूँ।</string>
+    <string name="assistant_hint">यहाँ से संदेश भेजने के लिए मुझे अपना डिजिटल असिस्टेंट चुनें। तब तक वे Messages में खुलते हैं।</string>
+    <string name="assistant_choose">असिस्टेंट चुनें</string>
 </resources>

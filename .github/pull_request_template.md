@@ -5,7 +5,7 @@
 - [ ] `bash tests/run.sh` passes
 - [ ] `./gradlew :app:testDebugUnitTest :app:lintDebug :app:detekt :app:ktlintCheck -Ptenseven.strictQuality=true` passes
 - [ ] No new entries in `config/detekt-baseline.xml`
-- [ ] No new permissions (never SEND_SMS, call, location or accessibility); SECURITY.md updated if data flows change
+- [ ] No new permissions (never SMS-reading, call, location or accessibility); SECURITY.md updated if data flows change
 - [ ] Anything copied from another project keeps its licence and a line in `THIRD_PARTY_NOTICES.md`
 - [ ] No keys, keystores, device identifiers or personal data
 - [ ] README updated if behaviour, permissions or the build changed
