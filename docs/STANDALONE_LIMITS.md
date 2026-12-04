@@ -15,6 +15,8 @@ late"; share-to-Cosgrove (`ACTION_SEND`); Enter / Shift+Enter / Menu / hold-Spac
 | SableOS behaviour | Standalone behaviour |
 | --- | --- |
 | Sent the text itself with `SEND_SMS` after you pressed Send | **Opens Messages with the text filled in; you press send there.** `SEND_SMS` is a hard-restricted permission: Google Play refuses it unless the app is the default SMS app, and on a sideloaded install the user would also have to unlock "Allow restricted settings". Dropping it keeps the app publishable. The confirm card stays. |
+| `minSdk` 30 |  `minSdk` 34, matching the other TenSeven apps |
+| Sable appearance provider | Settings > Appearance: **Phone theme** (Material You colours and the phone's light/dark setting, default) or TenSeven's black and blue |
 | App id `org.sableos.assistant`, signed by the ROM | `io.github.aimindseye.tenseven.cosgrove`, signed with your own release key |
 | Shared the Sable design library (`org.sableos.design`) and Sable appearance provider | Small built-in theme (black with the TenSeven blue accent; follows the phone's light/dark setting) |
 | Persona content provider for Command's `/cosgrove` | Removed |
@@ -62,4 +64,3 @@ service and ignores the assist context. That was a deliberate privacy decision i
 
 - **Play Store:** declare READ_CONTACTS and RECORD_AUDIO in the Data safety form; the app sends your messages to the
   server or provider you configure, so describe that. `usesCleartextTraffic` is on for the home-network Ollama case.
-- **minSdk 30** is kept from SableOS (sibling TenSeven apps use 34). Raise it if you want to match.

@@ -55,4 +55,8 @@
     <string name="sms_cancelled">Not sent.</string>
     <string name="sms_no_contact">I couldn\'t find %1$s in your contacts. Try their number, or the name as it\'s saved.</string>
     <string name="sms_contacts_permission">Allow contacts so I can find who to text.</string>
+    <string name="appearance">外观</string>
+    <string name="appearance_phone">手机主题</string>
+    <string name="appearance_phone_detail">使用手机的颜色及其浅色或深色设置。</string>
+    <string name="appearance_tenseven">TenSeven</string>
 </resources>

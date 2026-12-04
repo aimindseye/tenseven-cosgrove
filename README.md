@@ -6,7 +6,7 @@
 [![Security](https://github.com/aimindseye/tenseven-cosgrove/actions/workflows/security.yml/badge.svg)](https://github.com/aimindseye/tenseven-cosgrove/actions/workflows/security.yml)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=aimindseye_tenseven-cosgrove&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=aimindseye_tenseven-cosgrove)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Platform: Android 11+](https://img.shields.io/badge/Platform-Android_11+-167C80.svg)](#status)
+[![Platform: Android 14+](https://img.shields.io/badge/Platform-Android_14+-167C80.svg)](#status)
 [![Privacy: no cloud, no analytics](https://img.shields.io/badge/Privacy-no_cloud_no_analytics-555.svg)](SECURITY.md)
 
 Cosgrove is a discreet, butler-style AI assistant for phones with a physical keyboard (built for the Unihertz Titan 2).
@@ -23,6 +23,7 @@ There is no Cosgrove account, server or analytics.
 - **Prepare a text.** "text Anna: running late" (or ask him to) finds the contact on the phone and shows a confirm
   card. Cosgrove never sends the text; **Open in Messages** hands it to your Messages app. Contacts never reach the model.
 - **Share to Cosgrove** from any app's share sheet; he also answers the system's assist gesture where you pick him.
+- **Phone theme** by default (Material You and light/dark); TenSeven black and blue is a choice in Settings > Appearance.
 - Keys: Enter sends, Shift+Enter is a new line, Menu opens Settings, hold Space (empty box) talks.
 - Conversations live in memory only. Rename him in Settings.
 
@@ -33,7 +34,7 @@ build pass. **Not yet tested on a device as a standalone app.** Check on a Titan
 provider, voice download and hold-to-talk, a contact text, and share-to-Cosgrove. What changed from the SableOS system
 app, and what cannot work without the ROM, is in [docs/STANDALONE_LIMITS.md](docs/STANDALONE_LIMITS.md).
 
-- Package: `io.github.aimindseye.tenseven.cosgrove`. `minSdk` 30, arm64 only.
+- Package: `io.github.aimindseye.tenseven.cosgrove`. `minSdk` 34 (Android 14, like the other TenSeven apps), arm64 only.
 - Permissions: INTERNET, READ_CONTACTS, RECORD_AUDIO. No SMS, call, location or accessibility.
 
 ## Release (GitHub install, signed)

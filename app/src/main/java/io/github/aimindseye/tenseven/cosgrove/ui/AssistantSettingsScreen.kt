@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import io.github.aimindseye.tenseven.cosgrove.core.Appearance
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantText.t
@@ -53,6 +54,18 @@ internal fun AssistantSettingsScreen(
             label = { Text(t("name")) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
+        )
+        SectionHeader(t("appearance"))
+        ListRow(
+            title = t("appearance_phone"),
+            subtitle = t("appearance_phone_detail"),
+            selected = edited.appearance == Appearance.Phone,
+            onClick = { edited = edited.copy(appearance = Appearance.Phone) },
+        )
+        ListRow(
+            title = t("appearance_tenseven"),
+            selected = edited.appearance == Appearance.TenSeven,
+            onClick = { edited = edited.copy(appearance = Appearance.TenSeven) },
         )
         SectionHeader(t("provider"))
         AssistantProvider.entries.forEach { provider ->
