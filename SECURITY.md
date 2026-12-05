@@ -20,9 +20,10 @@ Its design limits what it can do with them:
   is downloaded only when you ask (Vosk from alphacephei.com, Canary from GitHub), and is checked against a built-in
   SHA-256 (and size) before it is unpacked, and for paths that would leave its folder.
 - **Contacts stay on the phone.** They are read only to find who a text is for; they never reach the model.
-- **A text is sent only when you press Send, and only while Cosgrove is your phone's digital assistant.** Google
-  Play allows SEND_SMS for the registered default assistant, so the app checks `RoleManager` before every send; if it
-  is not the assistant, the text opens in the Messages app for you to send there. It can read no SMS and no call log.
+- **A text is sent only when you press Send**, with Messages chosen, Send automatically on and the SEND_SMS permission
+  you granted; otherwise it opens in the chosen messaging app for you to send there. Cosgrove is installed from
+  GitHub, not Google Play. Other messaging apps get only a draft link or a share intent; Cosgrove reads nothing back
+  from them. It can read no SMS and no call log.
   CI fails if the release APK requests READ_SMS, RECEIVE_SMS, call-log, call or location permissions.
 - **No accessibility service, no screen reading** (the assist context is ignored), no root, no background service.
 

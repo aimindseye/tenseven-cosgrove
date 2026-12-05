@@ -50,7 +50,6 @@
     <string name="voice_nothing">No lo entendí.</string>
     <string name="sms_ready">I\'ve prepared a text to %1$s. Check it below and send it if it\'s right.</string>
     <string name="sms_to">To %1$s · %2$s</string>
-    <string name="sms_in_messages">Open in Messages</string>
     <string name="sms_cancel">Cancel</string>
     <string name="sms_cancelled">Not sent.</string>
     <string name="sms_no_contact">I couldn\'t find %1$s in your contacts. Try their number, or the name as it\'s saved.</string>
@@ -64,8 +63,20 @@
     <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
     <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
     <string name="assistant">Asistente del teléfono</string>
-    <string name="assistant_on">Soy el asistente de tu teléfono, así que puedo enviar los mensajes que confirmes.</string>
-    <string name="assistant_hint">Elígeme como asistente digital para enviar mensajes desde aquí. Hasta entonces se abren en Mensajes.</string>
+    <string name="assistant_on">Soy el asistente del teléfono: el gesto de asistente abre mi barra rápida sobre cualquier app.</string>
+    <string name="assistant_hint">Elígeme como asistente digital para que el gesto de asistente abra mi barra rápida sobre cualquier app.</string>
     <string name="assistant_choose">Elegir asistente</string>
     <string name="voice_languages">%1$s MB · %2$s</string>
+    <string name="quick_hint">Pregunta a %1$s o escribe @ para enviar un mensaje</string>
+    <string name="quick_message_hint">Mensaje</string>
+    <string name="quick_try">Escribir a “%1$s”</string>
+    <string name="quick_open">Abrir %1$s</string>
+    <string name="quick_remove">Quitar destinatario</string>
+    <string name="sms_open_in">Abrir en %1$s</string>
+    <string name="sms_no_app">Ninguna app pudo abrir el mensaje.</string>
+    <string name="messages_app">Mensajes</string>
+    <string name="texts">Mensajes de texto</string>
+    <string name="texts_detail">Adónde van los mensajes preparados. Las apps que no son Mensajes se abren con el texto escrito, para que lo envíes allí.</string>
+    <string name="send_automatically">Enviar automáticamente</string>
+    <string name="send_automatically_detail">Enviar manda el SMS al momento desde tu SIM. Desactivado: se abren en Mensajes.</string>
 </resources>

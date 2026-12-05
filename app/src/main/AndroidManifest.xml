@@ -14,6 +14,28 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <queries>
+        <!-- Messaging apps a prepared text can open in (MessagingApps): only whether each is installed. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="org.thoughtcrime.securesms" />
+        <package android:name="im.molly.app" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.telegram.messenger.web" />
+        <package android:name="jp.naver.line.android" />
+        <package android:name="com.enflick.android.TextNow" />
+        <package android:name="com.pinger.textfree" />
+        <package android:name="com.beeper.android" />
+        <package android:name="com.viber.voip" />
+        <package android:name="com.facebook.orca" />
+        <package android:name="com.Slack" />
+        <package android:name="com.microsoft.teams" />
+        <package android:name="com.discord" />
+        <package android:name="com.kakao.talk" />
+        <package android:name="com.tencent.mm" />
+        <package android:name="com.groupme.android" />
+        <package android:name="com.snapchat.android" />
+        <package android:name="com.zing.zalo" />
+        <package android:name="com.nextcloud.talk2" />
         <intent>
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="smsto" />
@@ -50,15 +72,24 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
-            <!-- The system's assist gesture, when the owner picks Cosgrove as the assistant. The assist
-                 context (the screen) is never read. -->
-            <intent-filter>
-                <action android:name="android.intent.action.ASSIST" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
             <!-- A question from another app, such as a launcher: the text in EXTRA_TEXT is asked at once. -->
             <intent-filter>
                 <action android:name="io.github.aimindseye.tenseven.cosgrove.action.ASK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- The system's assist gesture, when the owner picks Cosgrove as the assistant: a bar over the current app
+             to ask Cosgrove or text someone. The assist context (the screen) is never read. -->
+        <activity
+            android:name=".QuickActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.quick"
+            android:theme="@style/Theme.Cosgrove.Quick"
+            android:windowSoftInputMode="adjustResize|stateAlwaysVisible">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

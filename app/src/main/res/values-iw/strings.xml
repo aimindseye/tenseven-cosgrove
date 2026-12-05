@@ -50,7 +50,6 @@
     <string name="voice_nothing">לא הבנתי.</string>
     <string name="sms_ready">I\'ve prepared a text to %1$s. Check it below and send it if it\'s right.</string>
     <string name="sms_to">To %1$s · %2$s</string>
-    <string name="sms_in_messages">Open in Messages</string>
     <string name="sms_cancel">Cancel</string>
     <string name="sms_cancelled">Not sent.</string>
     <string name="sms_no_contact">I couldn\'t find %1$s in your contacts. Try their number, or the name as it\'s saved.</string>
@@ -64,8 +63,20 @@
     <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
     <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
     <string name="assistant">עוזר הטלפון</string>
-    <string name="assistant_on">אני העוזר של הטלפון שלך, ולכן אני יכול לשלוח את ההודעות שאישרת.</string>
-    <string name="assistant_hint">בחר בי כעוזר דיגיטלי כדי לשלוח הודעות מכאן. עד אז הן נפתחות באפליקציית ההודעות.</string>
+    <string name="assistant_on">אני העוזר של הטלפון: מחוות העוזר פותחת את הסרגל המהיר שלי מעל כל אפליקציה.</string>
+    <string name="assistant_hint">בחרו בי כעוזר הדיגיטלי כדי שמחוות העוזר תפתח את הסרגל המהיר שלי מעל כל אפליקציה.</string>
     <string name="assistant_choose">בחירת עוזר</string>
     <string name="voice_languages">%1$s MB · %2$s</string>
+    <string name="quick_hint">שאלו את %1$s, או הקלידו @ כדי לשלוח הודעה</string>
+    <string name="quick_message_hint">הודעה</string>
+    <string name="quick_try">הודעה אל „%1$s”</string>
+    <string name="quick_open">פתיחת %1$s</string>
+    <string name="quick_remove">הסרת נמען</string>
+    <string name="sms_open_in">פתיחה ב-%1$s</string>
+    <string name="sms_no_app">אף אפליקציה לא הצליחה לפתוח את ההודעה.</string>
+    <string name="messages_app">הודעות</string>
+    <string name="texts">SMS</string>
+    <string name="texts_detail">לאן הולכות הודעות מוכנות. אפליקציות אחרות נפתחות עם הטקסט מוכן, כדי שתשלחו משם.</string>
+    <string name="send_automatically">שליחה אוטומטית</string>
+    <string name="send_automatically_detail">שליחה שולחת את ה-SMS מיד מה-SIM. כבוי: ההודעות נפתחות בהודעות.</string>
 </resources>

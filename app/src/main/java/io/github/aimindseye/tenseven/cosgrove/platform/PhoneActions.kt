@@ -19,13 +19,12 @@ data class Recipient(
 )
 
 /** How sending went. */
-enum class SmsResult { Sent, NotAssistant, NoSim, NotAllowed, Failed }
+enum class SmsResult { Sent, NoSim, NotAllowed, Failed }
 
 /**
- * Cosgrove's hands on the phone: find who a text is for, and send it once the owner has confirmed. Google Play
- * allows SEND_SMS for the registered default assistant, so a text is sent from here only while Cosgrove holds the
- * assistant role; otherwise it is handed to the Messages app for the owner to send. Contacts are read on the phone
- * and never reach the model.
+ * Cosgrove's hands on the phone: find who a text is for, and send it once the owner has confirmed. Cosgrove is
+ * installed from GitHub, not Google Play, so sending needs only the SEND_SMS permission the owner grants; without it
+ * the text is handed to the Messages app. Contacts are read on the phone and never reach the model.
  */
 class PhoneActions(
     private val context: Context,
@@ -71,21 +70,20 @@ class PhoneActions(
         return found
     }
 
-    /** Sends [body] to [number] from the default SMS SIM; only as the assistant, after Send was pressed. */
+    /** Sends [body] to [number] from the default SMS SIM, only after Send was pressed. */
     fun sendSms(
         number: String,
         body: String,
     ): SmsResult {
         val subscription = SubscriptionManager.getDefaultSmsSubscriptionId()
         return when {
-            !isAssistant() -> SmsResult.NotAssistant
             !canSendSms() -> SmsResult.NotAllowed
             subscription == SubscriptionManager.INVALID_SUBSCRIPTION_ID -> SmsResult.NoSim
             else -> send(subscription, number, body)
         }
     }
 
-    // sendSms checks SEND_SMS (canSendSms) and the assistant role before it calls this.
+    // sendSms checks SEND_SMS (canSendSms) before it calls this.
     @SuppressLint("MissingPermission")
     private fun send(
         subscription: Int,

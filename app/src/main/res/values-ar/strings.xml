@@ -50,7 +50,6 @@
     <string name="voice_nothing">لم أفهم ذلك.</string>
     <string name="sms_ready">I\'ve prepared a text to %1$s. Check it below and send it if it\'s right.</string>
     <string name="sms_to">To %1$s · %2$s</string>
-    <string name="sms_in_messages">Open in Messages</string>
     <string name="sms_cancel">Cancel</string>
     <string name="sms_cancelled">Not sent.</string>
     <string name="sms_no_contact">I couldn\'t find %1$s in your contacts. Try their number, or the name as it\'s saved.</string>
@@ -64,8 +63,20 @@
     <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
     <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
     <string name="assistant">مساعد الهاتف</string>
-    <string name="assistant_on">أنا مساعد هاتفك، لذا يمكنني إرسال الرسائل التي تؤكدها.</string>
-    <string name="assistant_hint">اخترني مساعدًا رقميًا لإرسال الرسائل من هنا. إلى ذلك الحين تُفتح في الرسائل.</string>
+    <string name="assistant_on">أنا مساعد هاتفك: إيماءة المساعد تفتح شريطي السريع فوق أي تطبيق.</string>
+    <string name="assistant_hint">اخترني مساعدًا رقميًا لتفتح إيماءة المساعد شريطي السريع فوق أي تطبيق.</string>
     <string name="assistant_choose">اختيار المساعد</string>
     <string name="voice_languages">%1$s MB · %2$s</string>
+    <string name="quick_hint">اسأل %1$s، أو اكتب @ لمراسلة شخص</string>
+    <string name="quick_message_hint">رسالة</string>
+    <string name="quick_try">مراسلة “%1$s”</string>
+    <string name="quick_open">فتح %1$s</string>
+    <string name="quick_remove">إزالة المستلم</string>
+    <string name="sms_open_in">فتح في %1$s</string>
+    <string name="sms_no_app">لم يتمكن أي تطبيق من فتح الرسالة.</string>
+    <string name="messages_app">الرسائل</string>
+    <string name="texts">الرسائل النصية</string>
+    <string name="texts_detail">إلى أين تذهب الرسائل المُعدّة. تُفتح التطبيقات غير الرسائل والنص مكتوب لترسله منها.</string>
+    <string name="send_automatically">إرسال تلقائي</string>
+    <string name="send_automatically_detail">يرسل زر الإرسال الرسالة فورًا من شريحتك. عند الإيقاف: تُفتح في الرسائل.</string>
 </resources>

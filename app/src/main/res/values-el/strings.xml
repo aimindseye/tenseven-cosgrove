@@ -50,7 +50,6 @@
     <string name="voice_nothing">Δεν το έπιασα.</string>
     <string name="sms_ready">I\'ve prepared a text to %1$s. Check it below and send it if it\'s right.</string>
     <string name="sms_to">To %1$s · %2$s</string>
-    <string name="sms_in_messages">Open in Messages</string>
     <string name="sms_cancel">Cancel</string>
     <string name="sms_cancelled">Not sent.</string>
     <string name="sms_no_contact">I couldn\'t find %1$s in your contacts. Try their number, or the name as it\'s saved.</string>
@@ -64,8 +63,20 @@
     <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
     <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
     <string name="assistant">Βοηθός τηλεφώνου</string>
-    <string name="assistant_on">Είμαι ο βοηθός του τηλεφώνου σας, οπότε μπορώ να στέλνω τα μηνύματα που επιβεβαιώνετε.</string>
-    <string name="assistant_hint">Επιλέξτε με ως ψηφιακό βοηθό για να στέλνω μηνύματα από εδώ. Μέχρι τότε ανοίγουν στα Μηνύματα.</string>
+    <string name="assistant_on">Είμαι ο βοηθός του τηλεφώνου: η κίνηση βοηθού ανοίγει τη γρήγορη μπάρα μου πάνω από κάθε εφαρμογή.</string>
+    <string name="assistant_hint">Επιλέξτε με ως ψηφιακό βοηθό ώστε η κίνηση βοηθού να ανοίγει τη γρήγορη μπάρα μου πάνω από κάθε εφαρμογή.</string>
     <string name="assistant_choose">Επιλογή βοηθού</string>
     <string name="voice_languages">%1$s MB · %2$s</string>
+    <string name="quick_hint">Ρωτήστε τον %1$s ή πληκτρολογήστε @ για μήνυμα</string>
+    <string name="quick_message_hint">Μήνυμα</string>
+    <string name="quick_try">Μήνυμα σε «%1$s»</string>
+    <string name="quick_open">Άνοιγμα %1$s</string>
+    <string name="quick_remove">Αφαίρεση παραλήπτη</string>
+    <string name="sms_open_in">Άνοιγμα στο %1$s</string>
+    <string name="sms_no_app">Καμία εφαρμογή δεν μπόρεσε να ανοίξει το μήνυμα.</string>
+    <string name="messages_app">Μηνύματα</string>
+    <string name="texts">SMS</string>
+    <string name="texts_detail">Πού πηγαίνουν τα έτοιμα μηνύματα. Άλλες εφαρμογές ανοίγουν με το κείμενο συμπληρωμένο, για να το στείλετε εκεί.</string>
+    <string name="send_automatically">Αυτόματη αποστολή</string>
+    <string name="send_automatically_detail">Η Αποστολή στέλνει αμέσως το SMS από τη SIM σας. Ανενεργό: ανοίγουν στα Μηνύματα.</string>
 </resources>

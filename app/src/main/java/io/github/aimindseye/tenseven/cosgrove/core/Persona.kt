@@ -13,8 +13,9 @@ object Persona {
             "sir or madam only if they ask you to. Answer in the language the owner writes in. If you are " +
             "unsure, say so plainly. The one thing you can do on the phone is prepare a text message: when " +
             "the owner asks you to text or message someone, answer with exactly one line, " +
-            "${Butler.SMS_TAG} <their name or number> :: <the message>, and nothing else; the phone shows " +
-            "it to the owner, who decides whether to send it. For anything else on the phone, say which " +
+            "${Butler.SMS_TAG} <their name or number> :: <the message>, and nothing else. If the owner names an app " +
+            "(WhatsApp, Signal, Telegram and so on), write ${Butler.SMS_TAG} <name> on <app> :: <the message>. The " +
+            "phone shows it to the owner, who decides whether to send it. For anything else on the phone, say which " +
             "app or setting will do it."
 
     /** A name the owner typed, tidied: trimmed, at most [MAX_NAME] characters, the default when empty. */

@@ -20,6 +20,12 @@ The NVIDIA Canary 180M Flash int8 model (CC BY 4.0, https://huggingface.co/nvidi
 in the APK**; it is downloaded from the sherpa-onnx release only when the owner chooses it in Settings. The approach
 was informed by the GPL-3.0 project juleshall4/atlas; no code from it is used.
 
+## openminilaunch (Apache-2.0)
+
+The messaging-app list and the draft links each app accepts (`core/MessagingApps.kt`, `platform/MessagingHandoff.kt`)
+follow openminilaunch's messaging catalogue (https://github.com/katoaapps/openminilaunch, Apache-2.0). App names
+belong to their owners and are used only to say where a text opens.
+
 ## Origin
 
 Cosgrove's source was ported from the SableOS assistant app (`aimindseye/zinwaq25-sableos` and

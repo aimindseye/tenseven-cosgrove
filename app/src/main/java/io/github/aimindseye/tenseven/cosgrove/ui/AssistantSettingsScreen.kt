@@ -3,11 +3,13 @@
 package io.github.aimindseye.tenseven.cosgrove.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +24,7 @@ import io.github.aimindseye.tenseven.cosgrove.core.Appearance
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantText.t
+import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
 import io.github.aimindseye.tenseven.cosgrove.core.Persona
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechModel
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechModels
@@ -70,6 +73,7 @@ internal fun AssistantSettingsScreen(
             onClick = { edited = edited.copy(appearance = Appearance.TenSeven) },
         )
         AssistantRow(state, actions)
+        TextsSection(state, edited) { edited = it }
         SectionHeader(t("provider"))
         AssistantProvider.entries.forEach { provider ->
             ListRow(
@@ -205,7 +209,41 @@ private fun providerDetail(provider: AssistantProvider): String =
         else -> t("provider_hosted_detail", provider.company)
     }
 
-/** Texts are sent from Cosgrove only while he is the phone's digital assistant; this says so and opens the setting. */
+/** Which app prepared texts go to, and whether Send sends from Cosgrove (Messages, as the assistant). */
+@Composable
+private fun TextsSection(
+    state: AssistantState,
+    edited: AssistantSettings,
+    onChange: (AssistantSettings) -> Unit,
+) {
+    SectionHeader(t("texts"))
+    Text(t("texts_detail"), style = MaterialTheme.typography.bodyMedium)
+    state.messagingApps.forEach { app ->
+        ListRow(
+            title = appName(app),
+            selected = MessagingApps.byId(edited.messagingApp) == app,
+            onClick = { onChange(edited.copy(messagingApp = app.id)) },
+        )
+    }
+    if (MessagingApps.byId(edited.messagingApp) == MessagingApps.MESSAGES) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Text(t("send_automatically"), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    t("send_automatically_detail"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = edited.sendAutomatically,
+                onCheckedChange = { onChange(edited.copy(sendAutomatically = it)) },
+            )
+        }
+    }
+}
+
+/** As the phone's digital assistant, the assist gesture opens Cosgrove's quick bar; this says so. */
 @Composable
 private fun AssistantRow(
     state: AssistantState,

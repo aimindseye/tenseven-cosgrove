@@ -25,9 +25,9 @@ interface AssistantActions {
     /** Opens the phone's setting for the default digital assistant. */
     fun chooseAssistant()
 
-    /** The text on the confirm card: send it (as the assistant), hand it to Messages, or drop it. */
+    /** The text on the confirm card: send it (as the assistant), open it in the chosen messaging app, or drop it. */
     fun answerSms(answer: SmsAnswer)
 }
 
-/** The confirm card's buttons. [Send] works only while Cosgrove is the assistant. */
-enum class SmsAnswer { Send, InMessages, Cancel }
+/** The confirm card's buttons. [Send] works only with Messages while Cosgrove is the assistant. */
+enum class SmsAnswer { Send, InApp, Cancel }

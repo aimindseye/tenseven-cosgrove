@@ -37,6 +37,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantText.t
 import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
+import io.github.aimindseye.tenseven.cosgrove.core.MessagingApp
+import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
+import io.github.aimindseye.tenseven.cosgrove.core.TextRoute
 import io.github.aimindseye.tenseven.cosgrove.ui.design.ActionButton
 import io.github.aimindseye.tenseven.cosgrove.ui.design.Spacing
 import io.github.aimindseye.tenseven.cosgrove.ui.design.screenPadding
@@ -94,21 +97,29 @@ private fun ChatScreen(
             state.error?.let { message -> item { Note(message, error = true) } }
         }
         state.pendingSms?.let { pending ->
-            SmsCard(pending, state.isAssistant, actions, onChoose = { state.pendingSms = pending.copy(chosen = it) })
+            SmsCard(
+                pending,
+                canSend = state.textRoute == TextRoute.SendHere,
+                appName = appName(state.textApp),
+                actions = actions,
+                onChoose = { state.pendingSms = pending.copy(chosen = it) },
+            )
         }
         MessageBox(state, name, actions)
     }
 }
 
 /**
- * The text waiting for the owner: who it goes to, the words, and Send (only while Cosgrove is the phone's
- * assistant) or Open in Messages. A contact with several numbers shows each one to pick from. Nothing is sent
+ * The text waiting for the owner: who it goes to, the words, and Send (only with Messages while Cosgrove is the
+ * phone's assistant) or Open in the chosen messaging app. A contact with several numbers shows each one to pick
+ * from. Nothing is sent
  * until a button is pressed, and none takes focus by itself, so an Enter typed while the card appears cannot press it.
  */
 @Composable
 private fun SmsCard(
     pending: PendingSms,
     canSend: Boolean,
+    appName: String,
     actions: AssistantActions,
     onChoose: (Int) -> Unit,
 ) {
@@ -143,14 +154,12 @@ private fun SmsCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
             ) {
+                val openIn = t("sms_open_in", appName)
                 if (canSend) {
                     ActionButton(text = t("sms_send"), onClick = { actions.answerSms(SmsAnswer.Send) })
-                    TextButton(onClick = { actions.answerSms(SmsAnswer.InMessages) }) { Text(t("sms_in_messages")) }
+                    TextButton(onClick = { actions.answerSms(SmsAnswer.InApp) }) { Text(openIn) }
                 } else {
-                    ActionButton(
-                        text = t("sms_in_messages"),
-                        onClick = { actions.answerSms(SmsAnswer.InMessages) },
-                    )
+                    ActionButton(text = openIn, onClick = { actions.answerSms(SmsAnswer.InApp) })
                 }
                 TextButton(onClick = { actions.answerSms(SmsAnswer.Cancel) }) { Text(t("sms_cancel")) }
             }
@@ -281,3 +290,6 @@ private val BUBBLE_CORNER = 14.dp
 private val BUBBLE_MAX = 300.dp
 private const val MAX_MESSAGE = 4_000
 private const val SMS_PREVIEW_LINES = 6
+
+/** Messages is named in the phone's language; other apps keep their own names. */
+internal fun appName(app: MessagingApp): String = if (app == MessagingApps.MESSAGES) t("messages_app") else app.name
