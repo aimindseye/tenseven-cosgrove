@@ -50,7 +50,6 @@
     <string name="voice_nothing">알아듣지 못했습니다.</string>
     <string name="sms_ready">I\'ve prepared a text to %1$s. Check it below and send it if it\'s right.</string>
     <string name="sms_to">To %1$s · %2$s</string>
-    <string name="sms_in_messages">Open in Messages</string>
     <string name="sms_cancel">Cancel</string>
     <string name="sms_cancelled">Not sent.</string>
     <string name="sms_no_contact">I couldn\'t find %1$s in your contacts. Try their number, or the name as it\'s saved.</string>
@@ -64,8 +63,20 @@
     <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
     <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
     <string name="assistant">휴대전화 어시스턴트</string>
-    <string name="assistant_on">저는 휴대전화의 어시스턴트라서 확인하신 문자를 보낼 수 있습니다.</string>
-    <string name="assistant_hint">여기서 문자를 보내려면 저를 디지털 어시스턴트로 선택하세요. 그 전까지는 메시지 앱에서 열립니다.</string>
+    <string name="assistant_on">저는 휴대전화의 어시스턴트입니다. 어시스턴트 동작으로 어떤 앱 위에서든 빠른 입력줄이 열립니다.</string>
+    <string name="assistant_hint">저를 디지털 어시스턴트로 선택하면 어시스턴트 동작으로 어떤 앱 위에서든 빠른 입력줄이 열립니다.</string>
     <string name="assistant_choose">어시스턴트 선택</string>
     <string name="voice_languages">%1$s MB · %2$s</string>
+    <string name="quick_hint">%1$s에게 묻거나 @를 입력해 메시지 보내기</string>
+    <string name="quick_message_hint">메시지</string>
+    <string name="quick_try">“%1$s”에게 메시지</string>
+    <string name="quick_open">%1$s 열기</string>
+    <string name="quick_remove">받는 사람 삭제</string>
+    <string name="sms_open_in">%1$s에서 열기</string>
+    <string name="sms_no_app">메시지를 열 수 있는 앱이 없습니다.</string>
+    <string name="messages_app">메시지</string>
+    <string name="texts">문자</string>
+    <string name="texts_detail">준비한 메시지가 가는 곳. 메시지 외 앱은 내용이 채워진 채 열리며 그곳에서 보냅니다.</string>
+    <string name="send_automatically">자동으로 보내기</string>
+    <string name="send_automatically_detail">보내기를 누르면 SIM으로 문자를 바로 보냅니다. 끄면: 메시지 앱에서 열립니다.</string>
 </resources>

@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.aimindseye.tenseven.cosgrove.core.Appearance
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
+import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechModels
 
 /**
@@ -25,6 +26,8 @@ class AssistantStore(
             model = preferences.getString(KEY_MODEL, null).orEmpty(),
             appearance = Appearance.byName(preferences.getString(KEY_APPEARANCE, null)),
             speechModel = SpeechModels.byId(preferences.getString(KEY_SPEECH_MODEL, null)).id,
+            messagingApp = MessagingApps.byId(preferences.getString(KEY_MESSAGING_APP, null)).id,
+            sendAutomatically = preferences.getBoolean(KEY_SEND_AUTOMATICALLY, true),
         )
 
     fun save(settings: AssistantSettings) {
@@ -37,6 +40,8 @@ class AssistantStore(
             .putString(KEY_MODEL, settings.model)
             .putString(KEY_APPEARANCE, settings.appearance.name)
             .putString(KEY_SPEECH_MODEL, settings.speechModel)
+            .putString(KEY_MESSAGING_APP, settings.messagingApp)
+            .putBoolean(KEY_SEND_AUTOMATICALLY, settings.sendAutomatically)
             .apply()
     }
 
@@ -49,5 +54,7 @@ class AssistantStore(
         const val KEY_MODEL = "model"
         const val KEY_APPEARANCE = "appearance"
         const val KEY_SPEECH_MODEL = "speech_model"
+        const val KEY_MESSAGING_APP = "messaging_app"
+        const val KEY_SEND_AUTOMATICALLY = "send_automatically"
     }
 }

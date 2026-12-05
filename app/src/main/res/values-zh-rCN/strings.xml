@@ -50,7 +50,6 @@
     <string name="voice_nothing">我没听清。</string>
     <string name="sms_ready">I\'ve prepared a text to %1$s. Check it below and send it if it\'s right.</string>
     <string name="sms_to">To %1$s · %2$s</string>
-    <string name="sms_in_messages">Open in Messages</string>
     <string name="sms_cancel">Cancel</string>
     <string name="sms_cancelled">Not sent.</string>
     <string name="sms_no_contact">I couldn\'t find %1$s in your contacts. Try their number, or the name as it\'s saved.</string>
@@ -64,8 +63,20 @@
     <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
     <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
     <string name="assistant">手机助手</string>
-    <string name="assistant_on">我是你手机的助手，所以可以发送你确认过的短信。</string>
-    <string name="assistant_hint">请选择我作为数字助手，以便从这里发送短信。在此之前，短信会在“信息”应用中打开。</string>
+    <string name="assistant_on">我是你的手机助理：助理手势会在任意应用上方打开我的快捷栏。</string>
+    <string name="assistant_hint">选择我作为数字助理，助理手势就会在任意应用上方打开我的快捷栏。</string>
     <string name="assistant_choose">选择助手</string>
     <string name="voice_languages">%1$s MB · %2$s</string>
+    <string name="quick_hint">问问%1$s，或输入 @ 给人发消息</string>
+    <string name="quick_message_hint">消息</string>
+    <string name="quick_try">给“%1$s”发消息</string>
+    <string name="quick_open">打开%1$s</string>
+    <string name="quick_remove">移除收件人</string>
+    <string name="sms_open_in">在%1$s中打开</string>
+    <string name="sms_no_app">没有应用能打开这条消息。</string>
+    <string name="messages_app">信息</string>
+    <string name="texts">短信</string>
+    <string name="texts_detail">准备好的消息发往哪里。信息以外的应用会打开并填好内容，由你在那里发送。</string>
+    <string name="send_automatically">自动发送</string>
+    <string name="send_automatically_detail">按发送会立即用你的 SIM 卡发出短信。关闭：在信息中打开。</string>
 </resources>

@@ -21,10 +21,14 @@ There is no Cosgrove account, server or analytics.
   Settings: Vosk small (40 MB, English) or Canary 180M (154 MB, English, German, Spanish, French, with punctuation);
   either is downloaded only when you ask for it. The Canary engine adds about 12 MB of native libraries to the APK. No wake word, nothing listens in the
   background.
-- **Prepare a text.** "text Anna: running late" (or ask him to) finds the contact on the phone and shows a confirm
-  card. **Send text** sends it, but only while Cosgrove is your phone's digital assistant (Settings > Phone assistant
-  opens the phone's setting); otherwise **Open in Messages** hands it to Messages. Contacts never reach the model.
-- **Share to Cosgrove** from any app's share sheet; he also answers the system's assist gesture where you pick him.
+- **Prepare a text.** "text Anna: running late", "/send Anna on WhatsApp: running late", or said aloud ("text Anna on
+  WhatsApp running late", read on the phone when no model is set up) finds the contact and shows a confirm card.
+  With Messages and **Send automatically** on, **Send text** sends it from your SIM; WhatsApp, Signal, Molly,
+  Telegram, LINE and other messaging apps open with the text filled in, for you to send there (Settings > Texts).
+  Contacts never reach the model.
+- **Quick bar from anywhere.** Pick Cosgrove as the phone's digital assistant and the assist gesture opens a bar over
+  the current app: ask him something, or type `@Anna`, then the message, then Send.
+- **Share to Cosgrove** from any app's share sheet.
 - **Phone theme** by default (Material You and light/dark); TenSeven black and blue is a choice in Settings > Appearance.
 - Keys: Enter sends, Shift+Enter is a new line, Menu opens Settings, hold Space (empty box) talks.
 - Conversations live in memory only. Rename him in Settings.
@@ -37,7 +41,7 @@ provider, voice download and hold-to-talk, a contact text, and share-to-Cosgrove
 app, and what cannot work without the ROM, is in [docs/STANDALONE_LIMITS.md](docs/STANDALONE_LIMITS.md).
 
 - Package: `io.github.aimindseye.tenseven.cosgrove`. `minSdk` 34 (Android 14, like the other TenSeven apps), arm64 only.
-- Permissions: INTERNET, READ_CONTACTS, RECORD_AUDIO, SEND_SMS (assistant only). No SMS reading, call, location or accessibility.
+- Permissions: INTERNET, READ_CONTACTS, RECORD_AUDIO, SEND_SMS (only after you press Send). No SMS reading, call, location or accessibility.
 
 ## Release (GitHub install, signed)
 

@@ -61,6 +61,20 @@ object AssistantText {
                 "Hold Space in an empty message box, or hold Talk, and speak (English for now). " +
                 "Speech becomes text on this phone and waits for you to send it. Nothing listens unless you hold.",
             "voice_languages" to "%1\$s MB · %2\$s",
+            "quick_hint" to "Ask %1\$s, or type @ to text someone",
+            "quick_message_hint" to "Message",
+            "quick_try" to "Text “%1\$s”",
+            "quick_open" to "Open %1\$s",
+            "quick_remove" to "Remove recipient",
+            "sms_open_in" to "Open in %1\$s",
+            "sms_no_app" to "No app could open the text.",
+            "messages_app" to "Messages",
+            "texts" to "Texts",
+            "texts_detail" to
+                "Where prepared texts go. Apps other than Messages open with the text filled in, " +
+                "for you to send there.",
+            "send_automatically" to "Send automatically",
+            "send_automatically_detail" to "Send sends the text from your SIM at once. Off: texts open in Messages.",
             "voice_download" to "Download speech model (%1\$s MB)",
             "voice_downloading" to "Downloading the speech model…",
             "voice_ready" to "Speech model ready.",
@@ -72,15 +86,14 @@ object AssistantText {
             // Texts (SMS): only after the owner presses Send. %1$s is the contact here, %2$s the number.
             "sms_ready" to "I've prepared a text to %1\$s. Check it below and send it if it's right.",
             "sms_to" to "To %1\$s · %2\$s",
-            "sms_in_messages" to "Open in Messages",
             "sms_send" to "Send text",
             "sms_sent" to "Sent to %1\$s.",
             "sms_draft" to "I couldn't send it from here, so it's waiting in Messages for you to send.",
             "sms_send_permission" to "Allow sending texts so I can send it for you.",
             "assistant" to "Phone assistant",
-            "assistant_on" to "I'm your phone's assistant, so I can send the texts you confirm.",
+            "assistant_on" to "I'm your phone's assistant: the assist gesture opens my quick bar over any app.",
             "assistant_hint" to
-                "Choose me as your digital assistant to send texts from here. Until then they open in Messages.",
+                "Choose me as your digital assistant so the assist gesture opens my quick bar over any app.",
             "assistant_choose" to "Choose assistant",
             "sms_cancel" to "Cancel",
             "sms_cancelled" to "Not sent.",

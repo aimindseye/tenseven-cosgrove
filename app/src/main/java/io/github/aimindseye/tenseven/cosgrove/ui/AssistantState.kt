@@ -7,6 +7,9 @@ import androidx.compose.runtime.setValue
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.ButlerAction
 import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
+import io.github.aimindseye.tenseven.cosgrove.core.MessagingApp
+import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
+import io.github.aimindseye.tenseven.cosgrove.core.TextRoute
 import io.github.aimindseye.tenseven.cosgrove.platform.Recipient
 
 /** A text waiting for the owner on the confirm card: nothing is sent until they press Send. */
@@ -35,6 +38,14 @@ class AssistantState {
     var voiceStatus by mutableStateOf<String?>(null)
     var pendingSms by mutableStateOf<PendingSms?>(null)
     var isAssistant by mutableStateOf(false)
+
+    /** Messages and the other messaging apps installed on the phone, for Settings. */
+    var messagingApps by mutableStateOf(listOf(MessagingApps.MESSAGES))
+
+    /** The app the waiting text goes to: the one the owner named for it, or the one chosen in Settings. */
+    val textApp: MessagingApp get() = MessagingApps.byId(pendingSms?.action?.app ?: settings.messagingApp)
+
+    val textRoute: TextRoute get() = MessagingApps.route(textApp, settings.sendAutomatically)
 
     fun newChat() {
         turns.clear()

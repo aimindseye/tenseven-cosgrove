@@ -14,7 +14,7 @@ late"; share-to-Cosgrove (`ACTION_SEND`); Enter / Shift+Enter / Menu / hold-Spac
 
 | SableOS behaviour | Standalone behaviour |
 | --- | --- |
-| Sent the text itself with `SEND_SMS` after you pressed Send (permission granted by the ROM) | **Still sends, but only while Cosgrove is the phone's digital assistant**, after you press Send and with the user-granted `SEND_SMS` permission. Otherwise it opens Messages with the text filled in. Google Play allows `SEND_SMS` for the registered default assistant ([policy](https://support.google.com/googleplay/android-developer/answer/10208820)), subject to review; you must declare it in the Play Console permissions form, and the app must stop using it when it is no longer the assistant (it checks the role on every send). On a sideloaded install Android may also require "Allow restricted settings" before the permission can be granted. |
+| Sent the text itself with `SEND_SMS` after you pressed Send (permission granted by the ROM) | **Still sends** after you press Send, with the user-granted `SEND_SMS` permission, when Messages is the chosen app and Send automatically is on. Cosgrove is installed from GitHub, not Google Play, so Play's SEND_SMS rules do not apply; Android may require "Allow restricted settings" (app info) before a sideloaded app can be granted it. Otherwise the text opens in the chosen messaging app (Messages, WhatsApp, Signal, Telegram and others) for you to send there. |
 | `minSdk` 30 |  `minSdk` 34, matching the other TenSeven apps |
 | Sable appearance provider | Settings > Appearance: **Phone theme** (Material You colours and the phone's light/dark setting, default) or TenSeven's black and blue |
 | App id `org.sableos.assistant`, signed by the ROM | `io.github.aimindseye.tenseven.cosgrove`, signed with your own release key |
@@ -25,11 +25,11 @@ late"; share-to-Cosgrove (`ACTION_SEND`); Enter / Shift+Enter / Menu / hold-Spac
 ## Cannot work as an independent app, with alternatives
 
 1. **Default digital assistant role (`config_defaultAssistant`, `android.app.role.ASSISTANT`).** The overlay set it at
-   build time. A standalone app registers an `ACTION_ASSIST` activity (it does) and the user chooses it in Settings >
+   build time. A standalone app registers an `ACTION_ASSIST` activity (it does: the quick bar, `QuickActivity`) and the user chooses it in Settings >
    Apps > Default apps (Settings > Phone assistant in Cosgrove opens that screen). openminilaunch (another app that
    sends texts as the assistant) declares only an `ACTION_ASSIST` activity, which suggests that is enough on current
    Android, but this is **not yet checked on a device**; if Cosgrove does not appear in the picker, the fallback is
-   a minimal `VoiceInteractionService`. Until the role is held, texts open in Messages.
+   a minimal `VoiceInteractionService`. Until the role is held, the assist gesture does not open the quick bar; texting still works in the app.
 2. **Long-press of the BlackBerry key opens Cosgrove (`config_longPressOnHomeBehavior = 3`).** This is a framework
    overlay and a platform key-handling patch; no app can change it. *Alternatives:* once Cosgrove is the digital
    assistant (item 1), Android's own assist gesture (power-button long press or home-hold, where the phone offers it)

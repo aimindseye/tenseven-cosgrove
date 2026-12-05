@@ -50,7 +50,6 @@
     <string name="voice_nothing">Я не расслышал.</string>
     <string name="sms_ready">I\'ve prepared a text to %1$s. Check it below and send it if it\'s right.</string>
     <string name="sms_to">To %1$s · %2$s</string>
-    <string name="sms_in_messages">Open in Messages</string>
     <string name="sms_cancel">Cancel</string>
     <string name="sms_cancelled">Not sent.</string>
     <string name="sms_no_contact">I couldn\'t find %1$s in your contacts. Try their number, or the name as it\'s saved.</string>
@@ -64,8 +63,20 @@
     <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
     <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
     <string name="assistant">Ассистент телефона</string>
-    <string name="assistant_on">Я ассистент вашего телефона, поэтому могу отправлять сообщения, которые вы подтвердите.</string>
-    <string name="assistant_hint">Выберите меня цифровым ассистентом, чтобы отправлять сообщения отсюда. Пока этого нет, они открываются в приложении «Сообщения».</string>
+    <string name="assistant_on">Я ассистент телефона: жест ассистента открывает мою быструю панель поверх любого приложения.</string>
+    <string name="assistant_hint">Выберите меня цифровым ассистентом, чтобы жест ассистента открывал мою быструю панель поверх любого приложения.</string>
     <string name="assistant_choose">Выбрать ассистента</string>
     <string name="voice_languages">%1$s MB · %2$s</string>
+    <string name="quick_hint">Спросите %1$s или введите @, чтобы написать кому-то</string>
+    <string name="quick_message_hint">Сообщение</string>
+    <string name="quick_try">Написать «%1$s»</string>
+    <string name="quick_open">Открыть %1$s</string>
+    <string name="quick_remove">Убрать получателя</string>
+    <string name="sms_open_in">Открыть в %1$s</string>
+    <string name="sms_no_app">Ни одно приложение не смогло открыть сообщение.</string>
+    <string name="messages_app">Сообщения</string>
+    <string name="texts">SMS</string>
+    <string name="texts_detail">Куда идут подготовленные сообщения. Другие приложения открываются с готовым текстом, чтобы вы отправили его там.</string>
+    <string name="send_automatically">Отправлять автоматически</string>
+    <string name="send_automatically_detail">«Отправить» сразу отправляет SMS с вашей SIM. Выкл.: открываются в «Сообщениях».</string>
 </resources>

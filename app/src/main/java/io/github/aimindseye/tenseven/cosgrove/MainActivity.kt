@@ -18,14 +18,17 @@ import io.github.aimindseye.tenseven.cosgrove.core.ButlerAction
 import io.github.aimindseye.tenseven.cosgrove.core.ChatProtocol
 import io.github.aimindseye.tenseven.cosgrove.core.ChatReply
 import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
+import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
 import io.github.aimindseye.tenseven.cosgrove.core.Speech
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechEngine
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechModels
 import io.github.aimindseye.tenseven.cosgrove.core.Talk
+import io.github.aimindseye.tenseven.cosgrove.core.TextRoute
 import io.github.aimindseye.tenseven.cosgrove.platform.AssistantClient
 import io.github.aimindseye.tenseven.cosgrove.platform.AssistantStore
 import io.github.aimindseye.tenseven.cosgrove.platform.CallResult
 import io.github.aimindseye.tenseven.cosgrove.platform.HoldToTalk
+import io.github.aimindseye.tenseven.cosgrove.platform.MessagingHandoff
 import io.github.aimindseye.tenseven.cosgrove.platform.PhoneActions
 import io.github.aimindseye.tenseven.cosgrove.platform.SherpaTalk
 import io.github.aimindseye.tenseven.cosgrove.platform.SmsResult
@@ -43,7 +46,7 @@ import java.util.concurrent.Executors
  * Cosgrove, an AI assistant: a chat with a language model on the owner's own server (Ollama)
  * or a hosted provider under their own key. He answers, and he can prepare a text message
  * ("text Anna: running late", or the model's SEND_SMS line); the owner confirms each one. Sent from here only
- * while he is the phone's digital assistant (ACTION_ASSIST, Play's rule for SEND_SMS); otherwise it opens in Messages.
+ * with the owner's SEND_SMS permission when Messages is the chosen app; otherwise it opens in the chosen app.
  */
 class MainActivity : ComponentActivity() {
     private val store by lazy { AssistantStore(this) }
@@ -57,12 +60,20 @@ class MainActivity : ComponentActivity() {
             if (!granted) state.error = t("voice_permission")
         }
     private val phone by lazy { PhoneActions(this) }
+    private val handoff by lazy { MessagingHandoff(this) }
     private var waitingForContacts: ButlerAction.SendSms? = null
+    private var waitingForSpoken: String? = null
     private val askContacts =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             val action = waitingForContacts
             waitingForContacts = null
+            val spoken = waitingForSpoken
+            waitingForSpoken = null
             when {
+                spoken != null && granted -> {
+                    send(spoken)
+                }
+
                 action == null -> {
                     Unit
                 }
@@ -109,6 +120,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         state.isAssistant = phone.isAssistant()
+        state.messagingApps = handoff.installed()
     }
 
     /** Leaving the screen lets go of the microphone at once. */
@@ -152,20 +164,15 @@ class MainActivity : ComponentActivity() {
 
     private fun send(text: String) {
         val question = text.trim()
-        if (question.isEmpty() || state.busy) return
-        // "text Anna: running late" needs no model, so it works offline and before setup.
-        Butler.typed(question)?.let { action ->
-            state.turns.add(ChatTurn(fromOwner = true, text = question))
-            state.draft = ""
-            state.error = null
-            prepareSms(action)
-            return
-        }
+        if (question.isEmpty() || state.busy || typedText(question)) return
         val turns = state.turns + ChatTurn(fromOwner = true, text = question)
         when (val plan = AskPlan.chat(state.settings, turns)) {
             is AskPlan.Blocked -> {
-                state.draft = question
-                state.error = t(plan.key)
+                // No model yet: a spoken "text Anna on WhatsApp running late" still works without one.
+                if (!spokenText(question)) {
+                    state.draft = question
+                    state.error = t(plan.key)
+                }
             }
 
             is AskPlan.Send -> {
@@ -197,6 +204,37 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** "text Anna: running late" needs no model, so it works offline and before setup. */
+    private fun typedText(question: String): Boolean {
+        val action = Butler.typed(question)
+        if (action != null) startText(question, action)
+        return action != null
+    }
+
+    /** Reads [question] as a text without a colon, keeping the first reading whose name is a contact or a number. */
+    private fun spokenText(question: String): Boolean {
+        val readings = Butler.spoken(question)
+        val needsContacts =
+            readings.isNotEmpty() && !phone.canReadContacts() && readings.none { Butler.isNumber(it.to) }
+        if (needsContacts) {
+            waitingForSpoken = question
+            askContacts.launch(Manifest.permission.READ_CONTACTS)
+        }
+        val action = if (needsContacts) null else readings.firstOrNull { phone.recipients(it.to).isNotEmpty() }
+        action?.let { startText(question, it) }
+        return needsContacts || action != null
+    }
+
+    private fun startText(
+        question: String,
+        action: ButlerAction.SendSms,
+    ) {
+        state.turns.add(ChatTurn(fromOwner = true, text = question))
+        state.draft = ""
+        state.error = null
+        prepareSms(action)
+    }
+
     /** Finds who [action] is for and shows the confirm card; nothing is sent from here. */
     private fun prepareSms(action: ButlerAction.SendSms) {
         if (!Butler.isNumber(action.to) && !phone.canReadContacts()) {
@@ -209,15 +247,18 @@ class MainActivity : ComponentActivity() {
             state.turns.add(ChatTurn(fromOwner = false, text = t("sms_no_contact", action.to)))
             return
         }
-        state.pendingSms = PendingSms(action, choices)
+        // An app the owner named but that is not installed falls back to the one chosen in Settings.
+        val named = action.app?.let(MessagingApps::byId)
+        val usable = if (named == null || handoff.isInstalled(named)) action else action.copy(app = null)
+        state.pendingSms = PendingSms(usable, choices)
         state.turns.add(ChatTurn(fromOwner = false, text = t("sms_ready", choices.first().name)))
     }
 
-    /** The owner pressed Send on the confirm card. Only an assistant can send; otherwise Messages opens. */
+    /** The owner pressed Send on the confirm card: sent from here with Messages, otherwise the chosen app opens. */
     private fun sendSms() {
         val pending = state.pendingSms ?: return
         when {
-            !phone.isAssistant() -> smsInMessages()
+            state.textRoute != TextRoute.SendHere -> smsInApp()
             !phone.canSendSms() -> askSendSms.launch(Manifest.permission.SEND_SMS)
             else -> sendConfirmed(pending)
         }
@@ -231,17 +272,19 @@ class MainActivity : ComponentActivity() {
                 state.turns.add(ChatTurn(fromOwner = false, text = t("sms_sent", to.name)))
             }
 
-            SmsResult.NotAssistant, SmsResult.NoSim, SmsResult.NotAllowed, SmsResult.Failed -> {
+            SmsResult.NoSim, SmsResult.NotAllowed, SmsResult.Failed -> {
                 phone.draftInMessages(to.number, pending.action.body)
                 state.turns.add(ChatTurn(fromOwner = false, text = t("sms_draft")))
             }
         }
     }
 
-    private fun smsInMessages() {
+    private fun smsInApp() {
         val pending = state.pendingSms ?: return
         state.pendingSms = null
-        phone.draftInMessages(pending.recipient.number, pending.action.body)
+        if (!handoff.open(state.textApp, pending.recipient.number, pending.action.body)) {
+            state.error = t("sms_no_app")
+        }
     }
 
     private fun cancelSms() {
@@ -413,7 +456,7 @@ class MainActivity : ComponentActivity() {
         override fun answerSms(answer: SmsAnswer) =
             when (answer) {
                 SmsAnswer.Send -> this@MainActivity.sendSms()
-                SmsAnswer.InMessages -> smsInMessages()
+                SmsAnswer.InApp -> smsInApp()
                 SmsAnswer.Cancel -> cancelSms()
             }
     }

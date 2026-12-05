@@ -50,7 +50,6 @@
     <string name="voice_nothing">Dat heb ik niet verstaan.</string>
     <string name="sms_ready">I\'ve prepared a text to %1$s. Check it below and send it if it\'s right.</string>
     <string name="sms_to">To %1$s · %2$s</string>
-    <string name="sms_in_messages">Open in Messages</string>
     <string name="sms_cancel">Cancel</string>
     <string name="sms_cancelled">Not sent.</string>
     <string name="sms_no_contact">I couldn\'t find %1$s in your contacts. Try their number, or the name as it\'s saved.</string>
@@ -64,8 +63,20 @@
     <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
     <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
     <string name="assistant">Telefoonassistent</string>
-    <string name="assistant_on">Ik ben de assistent van je telefoon, dus ik kan de berichten versturen die je bevestigt.</string>
-    <string name="assistant_hint">Kies mij als digitale assistent om berichten vanaf hier te versturen. Tot die tijd openen ze in Berichten.</string>
+    <string name="assistant_on">Ik ben de assistent van je telefoon: het assistentgebaar opent mijn snelbalk boven elke app.</string>
+    <string name="assistant_hint">Kies mij als digitale assistent zodat het assistentgebaar mijn snelbalk boven elke app opent.</string>
     <string name="assistant_choose">Assistent kiezen</string>
     <string name="voice_languages">%1$s MB · %2$s</string>
+    <string name="quick_hint">Vraag %1$s, of typ @ om iemand te sms’en</string>
+    <string name="quick_message_hint">Bericht</string>
+    <string name="quick_try">“%1$s” sms’en</string>
+    <string name="quick_open">%1$s openen</string>
+    <string name="quick_remove">Ontvanger verwijderen</string>
+    <string name="sms_open_in">Openen in %1$s</string>
+    <string name="sms_no_app">Geen app kon het bericht openen.</string>
+    <string name="messages_app">Berichten</string>
+    <string name="texts">Sms</string>
+    <string name="texts_detail">Waar voorbereide berichten heen gaan. Andere apps dan Berichten openen met de tekst ingevuld, zodat je hem daar verstuurt.</string>
+    <string name="send_automatically">Automatisch versturen</string>
+    <string name="send_automatically_detail">Verzenden verstuurt de sms meteen via je simkaart. Uit: ze openen in Berichten.</string>
 </resources>

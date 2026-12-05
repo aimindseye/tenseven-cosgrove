@@ -50,7 +50,6 @@
     <string name="voice_nothing">मैं समझ नहीं पाया।</string>
     <string name="sms_ready">I\'ve prepared a text to %1$s. Check it below and send it if it\'s right.</string>
     <string name="sms_to">To %1$s · %2$s</string>
-    <string name="sms_in_messages">Open in Messages</string>
     <string name="sms_cancel">Cancel</string>
     <string name="sms_cancelled">Not sent.</string>
     <string name="sms_no_contact">I couldn\'t find %1$s in your contacts. Try their number, or the name as it\'s saved.</string>
@@ -64,8 +63,20 @@
     <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
     <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
     <string name="assistant">फ़ोन असिस्टेंट</string>
-    <string name="assistant_on">मैं आपके फ़ोन का असिस्टेंट हूँ, इसलिए आपके पुष्टि किए संदेश भेज सकता हूँ।</string>
-    <string name="assistant_hint">यहाँ से संदेश भेजने के लिए मुझे अपना डिजिटल असिस्टेंट चुनें। तब तक वे Messages में खुलते हैं।</string>
+    <string name="assistant_on">मैं आपके फ़ोन का असिस्टेंट हूँ: असिस्ट जेस्चर किसी भी ऐप के ऊपर मेरा क्विक बार खोलता है।</string>
+    <string name="assistant_hint">मुझे डिजिटल असिस्टेंट चुनें, ताकि असिस्ट जेस्चर किसी भी ऐप के ऊपर मेरा क्विक बार खोले।</string>
     <string name="assistant_choose">असिस्टेंट चुनें</string>
     <string name="voice_languages">%1$s MB · %2$s</string>
+    <string name="quick_hint">%1$s से पूछें, या किसी को संदेश भेजने के लिए @ लिखें</string>
+    <string name="quick_message_hint">संदेश</string>
+    <string name="quick_try">“%1$s” को संदेश</string>
+    <string name="quick_open">%1$s खोलें</string>
+    <string name="quick_remove">प्राप्तकर्ता हटाएँ</string>
+    <string name="sms_open_in">%1$s में खोलें</string>
+    <string name="sms_no_app">कोई ऐप संदेश नहीं खोल सका।</string>
+    <string name="messages_app">Messages</string>
+    <string name="texts">टेक्स्ट</string>
+    <string name="texts_detail">तैयार संदेश कहाँ जाते हैं। Messages के अलावा दूसरे ऐप टेक्स्ट भरकर खुलते हैं, ताकि आप वहाँ से भेजें।</string>
+    <string name="send_automatically">अपने आप भेजें</string>
+    <string name="send_automatically_detail">भेजें दबाने पर SMS तुरंत आपके SIM से जाता है। बंद: संदेश Messages में खुलते हैं।</string>
 </resources>

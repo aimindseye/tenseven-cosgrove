@@ -50,7 +50,6 @@
     <string name="voice_nothing">Das habe ich nicht verstanden.</string>
     <string name="sms_ready">I\'ve prepared a text to %1$s. Check it below and send it if it\'s right.</string>
     <string name="sms_to">To %1$s · %2$s</string>
-    <string name="sms_in_messages">Open in Messages</string>
     <string name="sms_cancel">Cancel</string>
     <string name="sms_cancelled">Not sent.</string>
     <string name="sms_no_contact">I couldn\'t find %1$s in your contacts. Try their number, or the name as it\'s saved.</string>
@@ -64,8 +63,20 @@
     <string name="sms_draft">I couldn\'t send it from here, so it\'s waiting in Messages for you to send.</string>
     <string name="sms_send_permission">Allow sending texts so I can send it for you.</string>
     <string name="assistant">Telefon-Assistent</string>
-    <string name="assistant_on">Ich bin der Assistent deines Telefons und kann die Nachrichten senden, die du bestätigst.</string>
-    <string name="assistant_hint">Wähle mich als digitalen Assistenten, um Nachrichten von hier zu senden. Bis dahin öffnen sie sich in Nachrichten.</string>
+    <string name="assistant_on">Ich bin der Assistent deines Telefons: Die Assistenten-Geste öffnet meine Schnellleiste über jeder App.</string>
+    <string name="assistant_hint">Wähle mich als digitalen Assistenten, damit die Assistenten-Geste meine Schnellleiste über jeder App öffnet.</string>
     <string name="assistant_choose">Assistent wählen</string>
     <string name="voice_languages">%1$s MB · %2$s</string>
+    <string name="quick_hint">Frag %1$s oder tippe @, um jemandem zu schreiben</string>
+    <string name="quick_message_hint">Nachricht</string>
+    <string name="quick_try">„%1$s“ schreiben</string>
+    <string name="quick_open">%1$s öffnen</string>
+    <string name="quick_remove">Empfänger entfernen</string>
+    <string name="sms_open_in">In %1$s öffnen</string>
+    <string name="sms_no_app">Keine App konnte die Nachricht öffnen.</string>
+    <string name="messages_app">Nachrichten</string>
+    <string name="texts">SMS</string>
+    <string name="texts_detail">Wohin vorbereitete Nachrichten gehen. Andere Apps als Nachrichten öffnen sich mit dem Text, damit du ihn dort sendest.</string>
+    <string name="send_automatically">Automatisch senden</string>
+    <string name="send_automatically_detail">Senden schickt die SMS sofort über deine SIM. Aus: Nachrichten öffnen sich in Nachrichten.</string>
 </resources>

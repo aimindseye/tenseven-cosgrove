@@ -37,6 +37,10 @@ data class AssistantSettings(
     val appearance: Appearance = Appearance.Phone,
     /** The id of the chosen speech model in [SpeechModels]. */
     val speechModel: String = SpeechModels.DEFAULT.id,
+    /** The id of the app prepared texts go to, in [MessagingApps]. */
+    val messagingApp: String = MessagingApps.MESSAGES.id,
+    /** With Messages, while Cosgrove is the assistant, Send sends at once; off, texts always open in Messages. */
+    val sendAutomatically: Boolean = true,
 ) {
     /**
      * The API base the requests go to, or why there is none yet. Ollama gets exactly one /v1; a
