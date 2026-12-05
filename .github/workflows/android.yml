@@ -74,7 +74,7 @@ jobs:
           test -n "$apk"
           badging="$("$aapt2" dump badging "$apk")"
           grep -q "package: name='io.github.aimindseye.tenseven.cosgrove'" <<< "$badging"
-          for banned in READ_SMS RECEIVE_SMS READ_CALL_LOG CALL_PHONE ACCESS_FINE_LOCATION; do
+          for banned in RECEIVE_SMS READ_CALL_LOG CALL_PHONE ACCESS_FINE_LOCATION; do
             if grep -q "uses-permission: name='android.permission.$banned'" <<< "$badging"; then
               echo "::error::The release APK requests $banned; Cosgrove may not (see SECURITY.md)."; exit 1
             fi
@@ -82,7 +82,7 @@ jobs:
           if grep -q "application-debuggable" <<< "$badging"; then
             echo "::error::The release APK is debuggable."; exit 1
           fi
-          echo "Release manifest OK: no SMS-reading, call or location permissions; not debuggable."
+          echo "Release manifest OK: no SMS-receiving, call-log, call or location permissions; not debuggable."
       - name: Kover line coverage (baseline, no threshold)
         run: |
           python3 - <<'PY'

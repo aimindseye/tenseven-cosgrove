@@ -36,9 +36,10 @@ late"; share-to-Cosgrove (`ACTION_SEND`); Enter / Shift+Enter / Menu / hold-Spac
    opens it; otherwise map a key or shortcut in TenSeven Launcher to the `...action.ASK` intent or the app.
 3. **Pre-granted permissions at first boot (`default-permissions-sable-q25.xml`).** Standalone, the user is asked for
    microphone and contacts the first time each is needed (the code already does this). Nothing to port.
-4. **`SEND_SMS` granted by the ROM, and its hard-restricted exemption.** Standalone, the user grants it, and only
-   while Cosgrove is the assistant (see Changed). Play may still refuse the declaration; the fallback is the
-   Messages hand-off, which needs no permission.
+4. **`SEND_SMS` granted by the ROM, and its hard-restricted exemption.** Standalone, the user grants it (see Changed).
+   Android may ask for "Allow restricted settings" in app info first, because the app is installed from GitHub.
+   Without it, the text opens in Messages, which needs no permission. READ_SMS (for "when did I last text…") is the
+   same kind of restricted permission.
 5. **Command (`/cosgrove`, `/ask`) in Sable Launcher and the live persona name.** It read Cosgrove's name from
    `PersonaProvider`, a provider inside the Sable ecosystem. *Alternative:* TenSeven Launcher can add a command that
    sends `...action.ASK` with `EXTRA_TEXT`; the launcher would keep its own copy of the assistant's name, or the
@@ -55,13 +56,29 @@ late"; share-to-Cosgrove (`ACTION_SEND`); Enter / Shift+Enter / Menu / hold-Spac
    `arm64-v8a` only (Titan 2 and Q25 are arm64); drop the ABI filter if you want to run it on x86 emulators or 32-bit
    phones, at the cost of a larger APK.
 
+## Added as a standalone app
+
+- **Phone questions with no model** (README, "Answers from the phone"): contact details, the last text with someone,
+  the agenda, alarms and timers. They need READ_SMS, READ_CALENDAR and SET_ALARM, asked on first use. Cosgrove is
+  installed from GitHub, so Google Play's SMS and Call Log policy does not apply.
+- **Personal and Work (TenSeven Spaces).** Cosgrove stays in Personal; every other app has its own copy in Work.
+  - Work contacts: Android's work-contacts search, which TenSeven Spaces leaves on. Numbers and emails only: Android
+    shares no Work addresses or birthdays with Personal apps.
+  - Work calendar and tasks: Android 14 deprecated sharing a Work calendar with Personal apps, so Cosgrove reads them
+    from TenSeven Calendar and TenSeven Tasks. Their Work copies hand their items to their Personal copies over
+    Android's connected-apps link, which TenSeven Spaces allows by default ("Work apps connected to personal"), and
+    the Personal copies serve them to Cosgrove ([TENSEVEN_AGENDA.md](TENSEVEN_AGENDA.md)). Until those apps serve
+    the contract, the agenda comes from the phone's own calendars only.
+  - **Not yet:** notifications from Work apps, and texts in Work messaging apps (SMS is Personal only).
+
 ## Things that were never possible (and still are not)
 
-Cosgrove cannot read the screen, other apps' notifications, incoming texts, call history, or change settings: he has no accessibility
-service and ignores the assist context. That was a deliberate privacy decision in SableOS and is kept.
+Cosgrove cannot read the screen, other apps' notifications, call history, or change settings: he has no accessibility
+service and ignores the assist context. He does not listen for incoming texts; he reads past texts only when you ask
+"when did I last text…". That was a deliberate privacy decision in SableOS and is kept.
 
 ## Needs your decision
 
-- **Play Store:** complete the SMS/Call Log permissions declaration for `SEND_SMS` (default assistant handler) and
-  declare READ_CONTACTS and RECORD_AUDIO in the Data safety form; the app sends your messages to the
-  server or provider you configure, so describe that. `usesCleartextTraffic` is on for the home-network Ollama case.
+- **Distribution:** Cosgrove is installed from GitHub releases, not Google Play, so no Play declarations are needed.
+  If that changes, READ_SMS and SEND_SMS need Play's SMS and Call Log declaration (default assistant handler) or must
+  be removed. `usesCleartextTraffic` is on for the home-network Ollama case.

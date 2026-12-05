@@ -26,6 +26,18 @@ There is no Cosgrove account, server or analytics.
   With Messages and **Send automatically** on, **Send text** sends it from your SIM; WhatsApp, Signal, Molly,
   Telegram, LINE and other messaging apps open with the text filled in, for you to send there (Settings > Texts).
   Contacts never reach the model.
+- **Answers from the phone, no model needed.** These work even with no server or provider set up, and nothing in
+  them reaches a model:
+  - "Anna's number", "Anna's email", "where does Anna live", "when is Anna's birthday" (contacts; Work contacts
+    give numbers and emails only, marked "(Work)").
+  - "when did I last text Anna" (the newest SMS with her, read on the phone).
+  - "how does my evening look", "do I have meetings this afternoon", "what's on tomorrow": the phone's calendars,
+    plus TenSeven Calendar's events and TenSeven Tasks' tasks due, Personal and Work, once those apps share them
+    ([docs/TENSEVEN_AGENDA.md](docs/TENSEVEN_AGENDA.md)). Work items are marked "(Work)", tasks with ☐.
+  - "alarm 6:30 am", "wake me up at 7 pm", "timer 10 minutes" (handed to the Clock app).
+  - `/help` lists them. The questions are understood in English; answers use the phone's language.
+
+  Each permission is asked the first time a question needs it.
 - **Quick bar from anywhere.** Pick Cosgrove as the phone's digital assistant and the assist gesture opens a bar over
   the current app: ask him something, or type `@Anna`, then the message, then Send.
 - **Share to Cosgrove** from any app's share sheet.
@@ -41,7 +53,14 @@ provider, voice download and hold-to-talk, a contact text, and share-to-Cosgrove
 app, and what cannot work without the ROM, is in [docs/STANDALONE_LIMITS.md](docs/STANDALONE_LIMITS.md).
 
 - Package: `io.github.aimindseye.tenseven.cosgrove`. `minSdk` 34 (Android 14, like the other TenSeven apps), arm64 only.
-- Permissions: INTERNET, READ_CONTACTS, RECORD_AUDIO, SEND_SMS (only after you press Send). No SMS reading, call, location or accessibility.
+- Installed from GitHub releases, not Google Play.
+- Permissions: INTERNET, READ_CONTACTS, RECORD_AUDIO, SEND_SMS (only after you press Send), READ_SMS ("when did I last
+  text…"), READ_CALENDAR (agenda questions), SET_ALARM (no prompt), and the TenSeven `READ_AGENDA` signature
+  permission (TenSeven Calendar and Tasks). Each prompt appears only the first time a question needs it. No incoming-SMS,
+  call log, calling, location or accessibility.
+- Work profile: Cosgrove stays in Personal. It finds Work contacts through Android's work-contacts search (allowed by
+  default in TenSeven Spaces) and Work calendar and tasks through TenSeven Calendar and Tasks, whose Work copies
+  TenSeven Spaces connects to their Personal copies.
 
 ## Release (GitHub install, signed)
 
@@ -65,7 +84,7 @@ same key for every release: Android refuses to update an app signed with a diffe
 
 | Workflow | What it checks |
 | --- | --- |
-| Android | Unit tests, debug and release builds, Android Lint, detekt, ktlint, Kover coverage, and that the release APK is not debuggable and requests no SMS-reading, call-log, call or location permission |
+| Android | Unit tests, debug and release builds, Android Lint, detekt, ktlint, Kover coverage, and that the release APK is not debuggable and requests no incoming-SMS, call-log, calling or location permission |
 | Checks | `tests/run.sh`: shellcheck, XML, no tracked keys or `local.properties`, no forbidden permissions |
 | CodeQL | GitHub code scanning for Kotlin (security-and-quality queries), weekly and on code changes |
 | Security | Gitleaks over the whole history and a MobSF source scan, weekly and on every change |

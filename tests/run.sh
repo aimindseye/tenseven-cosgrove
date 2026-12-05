@@ -25,9 +25,9 @@ if git ls-files | grep -E '(^|/)(keystore\.properties|local\.properties)$|\.(jks
 fi
 
 echo "== permissions Cosgrove must not request"
-if grep -Eq '<uses-permission[^>]*android\.permission\.(READ_SMS|RECEIVE_SMS|READ_CALL_LOG|CALL_PHONE|ACCESS_(FINE|COARSE)_LOCATION)' \
+if grep -Eq '<uses-permission[^>]*android\.permission\.(RECEIVE_SMS|READ_CALL_LOG|CALL_PHONE|ACCESS_(FINE|COARSE)_LOCATION)' \
     app/src/main/AndroidManifest.xml; then
-    echo "Cosgrove must not request SMS-reading, call or location permissions (see SECURITY.md)." >&2
+    echo "Cosgrove must not request incoming-SMS, call-log, calling or location permissions (see SECURITY.md)." >&2
     fail=1
 fi
 

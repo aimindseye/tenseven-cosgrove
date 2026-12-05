@@ -19,6 +19,8 @@ import io.github.aimindseye.tenseven.cosgrove.core.ChatProtocol
 import io.github.aimindseye.tenseven.cosgrove.core.ChatReply
 import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
 import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
+import io.github.aimindseye.tenseven.cosgrove.core.PhoneCommand
+import io.github.aimindseye.tenseven.cosgrove.core.PhoneCommands
 import io.github.aimindseye.tenseven.cosgrove.core.Speech
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechEngine
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechModels
@@ -30,6 +32,7 @@ import io.github.aimindseye.tenseven.cosgrove.platform.CallResult
 import io.github.aimindseye.tenseven.cosgrove.platform.HoldToTalk
 import io.github.aimindseye.tenseven.cosgrove.platform.MessagingHandoff
 import io.github.aimindseye.tenseven.cosgrove.platform.PhoneActions
+import io.github.aimindseye.tenseven.cosgrove.platform.PhoneCommandRunner
 import io.github.aimindseye.tenseven.cosgrove.platform.SherpaTalk
 import io.github.aimindseye.tenseven.cosgrove.platform.SmsResult
 import io.github.aimindseye.tenseven.cosgrove.platform.SpeechModelFiles
@@ -61,6 +64,17 @@ class MainActivity : ComponentActivity() {
         }
     private val phone by lazy { PhoneActions(this) }
     private val handoff by lazy { MessagingHandoff(this) }
+    private val commands by lazy { PhoneCommandRunner(this, phone) }
+    private val phoneWorker: ExecutorService = Executors.newSingleThreadExecutor()
+    private var waitingCommand: PhoneCommand? = null
+    private val askPhone =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+            val command = waitingCommand
+            waitingCommand = null
+            if (command != null) {
+                if (results.values.all { it }) runCommand(command) else reply(t(commands.deniedKey(command)))
+            }
+        }
     private var waitingForContacts: ButlerAction.SendSms? = null
     private var waitingForSpoken: String? = null
     private val askContacts =
@@ -133,6 +147,7 @@ class MainActivity : ComponentActivity() {
         talk?.close()
         network.shutdownNow()
         speechWorker.shutdown()
+        phoneWorker.shutdown()
         super.onDestroy()
     }
 
@@ -164,7 +179,8 @@ class MainActivity : ComponentActivity() {
 
     private fun send(text: String) {
         val question = text.trim()
-        if (question.isEmpty() || state.busy || typedText(question)) return
+        val handled = question.isEmpty() || state.busy || typedText(question)
+        if (handled || phoneCommand(question)) return
         val turns = state.turns + ChatTurn(fromOwner = true, text = question)
         when (val plan = AskPlan.chat(state.settings, turns)) {
             is AskPlan.Blocked -> {
@@ -202,6 +218,33 @@ class MainActivity : ComponentActivity() {
         } else {
             state.error = failure(result, reply)
         }
+    }
+
+    /** Contacts, texts, the calendar, alarms and timers are answered on the phone, with or without a model. */
+    private fun phoneCommand(question: String): Boolean {
+        val command = PhoneCommands.parse(question) ?: return false
+        state.turns.add(ChatTurn(fromOwner = true, text = question))
+        state.draft = ""
+        state.error = null
+        runCommand(command)
+        return true
+    }
+
+    private fun runCommand(command: PhoneCommand) {
+        val missing = commands.missing(command)
+        if (missing.isNotEmpty()) {
+            waitingCommand = command
+            askPhone.launch(missing.toTypedArray())
+        } else {
+            phoneWorker.execute {
+                val answer = commands.answer(command)
+                runOnUiThread { reply(answer) }
+            }
+        }
+    }
+
+    private fun reply(text: String) {
+        state.turns.add(ChatTurn(fromOwner = false, text = text))
     }
 
     /** "text Anna: running late" needs no model, so it works offline and before setup. */
