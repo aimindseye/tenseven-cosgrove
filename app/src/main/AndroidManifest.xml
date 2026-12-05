@@ -4,10 +4,23 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Contacts find who a text is for, on the phone; they never reach the model. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- Texts are sent from here only while Cosgrove is the registered default assistant (Google Play allows SEND_SMS
-         for that role; PhoneActions checks RoleManager first), and only after the owner presses Send. Otherwise the
-         text opens in the Messages app. -->
+    <!-- Texts are sent from here only after the owner presses Send, when Messages is the chosen app and Send
+         automatically is on (Cosgrove is installed from GitHub, not Google Play). Otherwise the text opens in the
+         chosen messaging app. -->
     <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- "When did I last text Anna?": read on the phone, asked for the first time it is needed, never sent anywhere. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- "How does my afternoon look?": the phone's calendars, read-only, asked for the first time it is needed. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Alarms and timers are handed to the Clock app (a normal permission, no prompt). -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- TenSeven Calendar's and TenSeven Tasks' Personal and Work items (docs/TENSEVEN_AGENDA.md). A signature
+         permission: only apps signed with the same TenSeven key may hold it. Declared here too, so it is granted
+         whichever app is installed first. -->
+    <permission
+        android:name="io.github.aimindseye.tenseven.permission.READ_AGENDA"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="io.github.aimindseye.tenseven.permission.READ_AGENDA" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <!-- Hold-to-talk only: the microphone is open while the owner holds Space or Talk, and the
          sound is recognized on the phone. Never in the background, never a wake word. -->
@@ -40,6 +53,9 @@
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="smsto" />
         </intent>
+        <!-- TenSeven Calendar and TenSeven Tasks, read for agenda questions (TenSevenAgenda). -->
+        <provider android:authorities="io.github.aimindseye.tenseven.calendar.agenda" />
+        <provider android:authorities="io.github.aimindseye.tenseven.tasks.agenda" />
     </queries>
 
     <!-- Plain http is needed for Ollama on the home network; ServerAddress.allowed refuses plain

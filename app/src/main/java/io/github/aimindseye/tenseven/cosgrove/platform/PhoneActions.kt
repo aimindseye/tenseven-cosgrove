@@ -40,7 +40,7 @@ class PhoneActions(
             roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)
     }
 
-    /** Contacts whose name matches [to] (a number is its own recipient), best first, at most [MAX]. */
+    /** Contacts, Work ones included, matching [to] (a number is its own recipient), best first, at most [MAX]. */
     fun recipients(to: String): List<Recipient> =
         when {
             Butler.isNumber(to) -> listOf(Recipient(to.trim(), to.trim()))
@@ -49,7 +49,11 @@ class PhoneActions(
         }
 
     private fun contacts(to: String): List<Recipient> {
-        val uri = Uri.withAppendedPath(ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI, Uri.encode(to.trim()))
+        val uri =
+            Uri.withAppendedPath(
+                ContactsContract.CommonDataKinds.Phone.ENTERPRISE_CONTENT_FILTER_URI,
+                Uri.encode(to.trim()),
+            )
         val columns =
             arrayOf(
                 ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY,
