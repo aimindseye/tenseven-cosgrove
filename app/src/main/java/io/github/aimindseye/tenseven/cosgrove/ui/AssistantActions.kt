@@ -8,7 +8,8 @@ interface AssistantActions {
 
     fun test(settings: AssistantSettings)
 
-    fun testResponse(settings: AssistantSettings) = Unit
+    val testResponse: (AssistantSettings) -> Unit
+        get() = {}
 
     fun save(settings: AssistantSettings)
 

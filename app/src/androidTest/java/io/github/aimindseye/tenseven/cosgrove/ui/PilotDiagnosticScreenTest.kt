@@ -30,7 +30,7 @@ class PilotDiagnosticScreenTest {
                     state.testStatus = "Fixture catalog"
                 }
 
-                override fun testResponse(settings: AssistantSettings) {
+                override val testResponse: (AssistantSettings) -> Unit = { settings ->
                     submitted = settings.model
                     state.responseStatus = PilotDiagnostic.MARKER
                 }

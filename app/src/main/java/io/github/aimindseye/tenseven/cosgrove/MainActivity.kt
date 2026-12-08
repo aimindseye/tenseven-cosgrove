@@ -372,7 +372,11 @@ class MainActivity : ComponentActivity() {
 
     private fun testResponse(settings: AssistantSettings) {
         if (state.testing || state.responseTesting) return
-        val plan = AskPlan.chat(settings.copy(name = AssistantSettings.DEFAULT_NAME), listOf(ChatTurn(true, PilotDiagnostic.QUESTION)))
+        val plan =
+            AskPlan.chat(
+                settings.copy(name = AssistantSettings.DEFAULT_NAME),
+                listOf(ChatTurn(true, PilotDiagnostic.QUESTION)),
+            )
         if (settings.provider != AssistantProvider.Custom || plan !is AskPlan.Send ||
             !PilotDiagnostic.allowed(plan.base, settings.apiKey)
         ) {
@@ -510,7 +514,7 @@ class MainActivity : ComponentActivity() {
 
         override fun test(settings: AssistantSettings) = this@MainActivity.test(settings)
 
-        override fun testResponse(settings: AssistantSettings) = this@MainActivity.testResponse(settings)
+        override val testResponse: (AssistantSettings) -> Unit = this@MainActivity::testResponse
 
         override fun save(settings: AssistantSettings) = this@MainActivity.save(settings)
 

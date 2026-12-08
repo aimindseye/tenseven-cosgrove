@@ -64,7 +64,12 @@ internal fun AssistantSettingsScreen(
         }
     }
     val close = {
-        actions.save(edited.copy(name = Persona.cleanName(edited.name), model = CatalogChoice.resolve(edited.model, state.models)))
+        actions.save(
+            edited.copy(
+                name = Persona.cleanName(edited.name),
+                model = CatalogChoice.resolve(edited.model, state.models),
+            ),
+        )
         state.invalidateCatalog()
         state.showSettings = false
     }
@@ -145,22 +150,7 @@ internal fun AssistantSettingsScreen(
                 )
             }
         }
-        if (edited.provider == AssistantProvider.Custom) {
-            ActionButton(
-                text = if (state.responseTesting) "Testing AI response…" else "Test AI Response",
-                modifier = Modifier.testTag("r641-test-response"),
-                onClick = {
-                    focus.clearFocus()
-                    if (!state.testing &&
-                        !state.responseTesting
-                    ) {
-                        actions.testResponse(edited.copy(model = CatalogChoice.resolve(edited.model, state.models)))
-                    }
-                },
-            )
-            state.responseStatus?.let { Text(it, modifier = Modifier.testTag("r641-response-result")) }
-            Text("Uses built-in synthetic text only. No conversation history is sent.", style = MaterialTheme.typography.bodySmall)
-        }
+        PilotResponseSection(state, edited, actions) { focus.clearFocus() }
         VoiceSection(state, actions)
         Text(
             t("privacy_note"),
@@ -168,6 +158,31 @@ internal fun AssistantSettingsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+@Composable
+private fun PilotResponseSection(
+    state: AssistantState,
+    edited: AssistantSettings,
+    actions: AssistantActions,
+    clearFocus: () -> Unit,
+) {
+    if (edited.provider != AssistantProvider.Custom) return
+    ActionButton(
+        text = if (state.responseTesting) "Testing AI response…" else "Test AI Response",
+        modifier = Modifier.testTag("r641-test-response"),
+        onClick = {
+            clearFocus()
+            if (!state.testing && !state.responseTesting) {
+                actions.testResponse(edited.copy(model = CatalogChoice.resolve(edited.model, state.models)))
+            }
+        },
+    )
+    state.responseStatus?.let { Text(it, modifier = Modifier.testTag("r641-response-result")) }
+    Text(
+        "Uses built-in synthetic text only. No conversation history is sent.",
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 @Composable
