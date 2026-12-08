@@ -77,6 +77,13 @@ tasks.named("preBuild") { dependsOn(unpackSherpaOnnx) }
 val releaseSigned =
     releaseStoreFile != null && releaseStorePassword != null && releaseKeyAlias != null && releaseKeyPassword != null
 
+// Owner-local release binding. Never put the owner's endpoint in tracked source.
+val privateGatewayBase = providers.gradleProperty("tenseven.privateGatewayBase").orElse("").get()
+val privateGatewayPattern = Regex("https://[a-z0-9-]+[.][a-z0-9-]+[.]ts[.]net:8443/v1")
+check(privateGatewayBase.isEmpty() || privateGatewayPattern.matches(privateGatewayBase)) {
+    "Invalid private gateway release endpoint"
+}
+
 android {
     namespace = "io.github.aimindseye.tenseven.cosgrove"
     compileSdk = 36
@@ -113,7 +120,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "PRIVATE_GATEWAY_BASE", "\"https://private-gateway.invalid:8443/v1\"")
+        }
         release {
+            buildConfigField("String", "PRIVATE_GATEWAY_BASE", "\"$privateGatewayBase\"")
             if (releaseSigned) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
@@ -135,6 +146,7 @@ android {
     }
 
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 

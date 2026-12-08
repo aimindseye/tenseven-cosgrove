@@ -2,10 +2,13 @@ package io.github.aimindseye.tenseven.cosgrove.platform
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.net.HttpURLConnection
 import java.net.InetAddress
+import java.net.Proxy
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
+import java.net.URI
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 
@@ -49,7 +52,10 @@ class DiagnosticTransportTest {
             val worker = Thread(task, "diagnostic-test-loopback").apply { isDaemon = true }
             worker.start()
             try {
-                val result = AssistantClient.diagnosticChat(base, "fixture", REQUEST)
+                val result =
+                    AssistantClient.exchange("fixture", REQUEST.toByteArray(Charsets.UTF_8)) {
+                        URI("$base/chat/completions").toURL().openConnection(Proxy.NO_PROXY) as HttpURLConnection
+                    }
                 task.get(TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
                 result
             } finally {

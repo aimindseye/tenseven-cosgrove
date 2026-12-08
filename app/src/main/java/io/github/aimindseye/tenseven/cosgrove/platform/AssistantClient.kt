@@ -1,7 +1,6 @@
 package io.github.aimindseye.tenseven.cosgrove.platform
 
-import io.github.aimindseye.tenseven.cosgrove.core.ChatProtocol
-import io.github.aimindseye.tenseven.cosgrove.core.ChatReply
+import io.github.aimindseye.tenseven.cosgrove.BuildConfig
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.Proxy
@@ -9,7 +8,7 @@ import java.net.SocketTimeoutException
 import java.net.URI
 import javax.net.ssl.SSLException
 
-/** What a request ended in, before the screen words it. */
+/** Only the build-bound private gateway is reachable; an unconfigured release denies requests. */
 sealed interface CallResult {
     data class Ok(
         val body: String,
@@ -24,102 +23,123 @@ sealed interface CallResult {
     data object Timeout : CallResult
 }
 
-/** OpenAI-style POST /chat/completions and GET /models. Blocking; call off the main thread. */
+internal enum class PrivateRoute(
+    val path: String,
+) {
+    CHAT("chat/completions"),
+    MODELS("models"),
+}
+
 object AssistantClient {
+    private const val BASE = BuildConfig.PRIVATE_GATEWAY_BASE
     private const val CONNECT_MS = 8_000
     private const val READ_MS = 120_000
-    private const val HTTP_ERROR = 400
+    private const val MAX_REQUEST = 8192
     private const val HTTP_OK = 200
+    private val keyPattern = Regex("p_[A-Za-z0-9_-]{43}")
 
     fun chat(
         base: String,
         apiKey: String,
         body: String,
-    ): CallResult = call("$base/chat/completions", apiKey, body)
+    ): CallResult = call(base, apiKey, body, PrivateRoute.CHAT)
 
     fun models(
         base: String,
         apiKey: String,
-    ): CallResult = call("$base/models", apiKey, null)
+    ): CallResult = call(base, apiKey, null, PrivateRoute.MODELS)
 
     fun diagnosticModels(
         base: String,
         apiKey: String,
-    ): CallResult = call("$base/models", apiKey, null, diagnostic = true)
+    ): CallResult = models(base, apiKey)
 
     fun diagnosticChat(
         base: String,
         apiKey: String,
         body: String,
-    ): CallResult = call("$base/chat/completions", apiKey, body, diagnostic = true)
+    ): CallResult = chat(base, apiKey, body)
+
+    internal fun allowed(
+        base: String,
+        apiKey: String,
+    ): Boolean = base.isNotEmpty() && base == BASE && keyPattern.matches(apiKey)
 
     private fun call(
-        url: String,
+        base: String,
         apiKey: String,
         body: String?,
-        diagnostic: Boolean = false,
+        route: PrivateRoute,
+    ): CallResult =
+        admitted(base, apiKey, body) { bytes ->
+            exchange(apiKey, bytes) { privateConnection(route) }
+        }
+
+    // The route is fixed by the public method, never by caller-supplied URL text.
+    internal fun privateConnection(route: PrivateRoute): HttpURLConnection =
+        URI("$BASE/${route.path}").toURL().openConnection(Proxy.NO_PROXY) as HttpURLConnection
+
+    internal fun admitted(
+        base: String,
+        apiKey: String,
+        body: String?,
+        send: (ByteArray?) -> CallResult,
     ): CallResult {
-        val target = URI(url).toURL()
-        val connection =
-            if (diagnostic) {
-                target.openConnection(Proxy.NO_PROXY) as HttpURLConnection
-            } else {
-                target.openConnection() as HttpURLConnection
+        if (!allowed(base, apiKey)) return CallResult.HttpError("Private gateway required")
+        val bytes = body?.toByteArray(Charsets.UTF_8)
+        return if (bytes != null && bytes.size !in 1..MAX_REQUEST) {
+            CallResult.HttpError("Request too large or empty")
+        } else {
+            send(bytes)
+        }
+    }
+
+    // Internal transport seam for deterministic loopback tests. The public API never
+    // accepts a caller-provided connection factory or alternate destination.
+    internal fun exchange(
+        apiKey: String,
+        bytes: ByteArray?,
+        open: () -> HttpURLConnection,
+    ): CallResult =
+        try {
+            val active = open()
+            try {
+                transact(active, apiKey, bytes)
+            } finally {
+                active.disconnect()
             }
-        return try {
-            configure(connection, apiKey, body, diagnostic)
-            if (diagnostic) diagnosticResult(connection) else regularResult(connection)
         } catch (_: SocketTimeoutException) {
             CallResult.Timeout
         } catch (_: SSLException) {
-            if (diagnostic) CallResult.HttpError("TLS verification failed") else CallResult.Unreachable
+            CallResult.HttpError("TLS verification failed")
         } catch (_: IOException) {
             CallResult.Unreachable
-        } finally {
-            connection.disconnect()
         }
-    }
 
-    private fun configure(
-        connection: HttpURLConnection,
+    private fun transact(
+        active: HttpURLConnection,
         apiKey: String,
-        body: String?,
-        diagnostic: Boolean,
-    ) {
-        if (diagnostic) {
-            connection.instanceFollowRedirects = false
-            connection.setRequestProperty("Connection", "close")
-            connection.setRequestProperty("Accept-Encoding", "identity")
+        bytes: ByteArray?,
+    ): CallResult {
+        active.instanceFollowRedirects = false
+        active.connectTimeout = CONNECT_MS
+        active.readTimeout = READ_MS
+        active.setRequestProperty("Connection", "close")
+        active.setRequestProperty("Accept-Encoding", "identity")
+        active.setRequestProperty("Accept", "application/json")
+        active.setRequestProperty("Authorization", "Bearer $apiKey")
+        if (bytes != null) {
+            active.requestMethod = "POST"
+            active.doOutput = true
+            active.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            active.setFixedLengthStreamingMode(bytes.size)
+            active.outputStream.use { it.write(bytes) }
         }
-        connection.connectTimeout = CONNECT_MS
-        connection.readTimeout = READ_MS
-        connection.setRequestProperty("Accept", "application/json")
-        if (apiKey.isNotBlank()) connection.setRequestProperty("Authorization", "Bearer ${apiKey.trim()}")
-        if (body != null) {
-            connection.requestMethod = "POST"
-            connection.doOutput = true
-            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            val bytes = body.toByteArray(Charsets.UTF_8)
-            if (diagnostic) connection.setFixedLengthStreamingMode(bytes.size)
-            connection.outputStream.use { it.write(bytes) }
-        }
-    }
-
-    private fun diagnosticResult(connection: HttpURLConnection): CallResult {
-        val code = connection.responseCode
-        if (code != HTTP_OK) return CallResult.HttpError("$code")
-        return connection.inputStream.use { BoundedResponse.read(it, connection.contentLengthLong) }
-    }
-
-    private fun regularResult(connection: HttpURLConnection): CallResult {
-        val code = connection.responseCode
-        val stream = if (code >= HTTP_ERROR) connection.errorStream else connection.inputStream
-        val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-        return if (code >= HTTP_ERROR) {
-            val reply = ChatProtocol.reply(text)
-            CallResult.HttpError(if (reply is ChatReply.Failed) "$code ${reply.message}" else "$code")
+        val code = active.responseCode
+        return if (code != HTTP_OK) {
+            CallResult.HttpError("$code")
         } else {
-            CallResult.Ok(text)
+            active.inputStream.use { BoundedResponse.read(it, active.contentLengthLong) }
         }
     }
 }
