@@ -23,6 +23,7 @@ import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
 import io.github.aimindseye.tenseven.cosgrove.core.PhoneCommand
 import io.github.aimindseye.tenseven.cosgrove.core.PhoneCommands
 import io.github.aimindseye.tenseven.cosgrove.core.PilotDiagnostic
+import io.github.aimindseye.tenseven.cosgrove.core.SettingsPolicy
 import io.github.aimindseye.tenseven.cosgrove.core.Speech
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechEngine
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechModels
@@ -31,6 +32,7 @@ import io.github.aimindseye.tenseven.cosgrove.core.TextRoute
 import io.github.aimindseye.tenseven.cosgrove.platform.AssistantClient
 import io.github.aimindseye.tenseven.cosgrove.platform.AssistantStore
 import io.github.aimindseye.tenseven.cosgrove.platform.CallResult
+import io.github.aimindseye.tenseven.cosgrove.platform.DiagnosticOutcome
 import io.github.aimindseye.tenseven.cosgrove.platform.HoldToTalk
 import io.github.aimindseye.tenseven.cosgrove.platform.MessagingHandoff
 import io.github.aimindseye.tenseven.cosgrove.platform.PhoneActions
@@ -338,8 +340,13 @@ class MainActivity : ComponentActivity() {
         state.turns.add(ChatTurn(fromOwner = false, text = t("sms_cancelled")))
     }
 
+    private fun testingBlocked(settings: AssistantSettings): Boolean {
+        val saved = settings == state.settings && !state.settingsSaveFailed
+        return !saved || state.testing || state.responseTesting
+    }
+
     private fun test(settings: AssistantSettings) {
-        if (state.testing || state.responseTesting) return
+        if (testingBlocked(settings)) return
         state.invalidateCatalog()
         val version = state.catalogVersion
         when (val plan = AskPlan.target(settings)) {
@@ -351,7 +358,12 @@ class MainActivity : ComponentActivity() {
                 state.testing = true
                 state.testStatus = t("testing")
                 network.execute {
-                    val result = AssistantClient.models(plan.base, settings.apiKey)
+                    val result =
+                        if (SettingsPolicy.privatePilot(settings)) {
+                            AssistantClient.diagnosticModels(plan.base, settings.apiKey)
+                        } else {
+                            AssistantClient.models(plan.base, settings.apiKey)
+                        }
                     runOnUiThread { if (state.catalogVersion == version) tested(result) }
                 }
             }
@@ -371,7 +383,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun testResponse(settings: AssistantSettings) {
-        if (state.testing || state.responseTesting) return
+        if (testingBlocked(settings)) return
         val plan =
             AskPlan.chat(
                 settings.copy(name = AssistantSettings.DEFAULT_NAME),
@@ -388,19 +400,18 @@ class MainActivity : ComponentActivity() {
         state.responseStatus = "Testing synthetic text…"
         network.execute {
             val result = AssistantClient.diagnosticChat(plan.base, settings.apiKey, plan.body)
-            val reply = (result as? CallResult.Ok)?.let { ChatProtocol.reply(it.body) as? ChatReply.Text }
             runOnUiThread {
                 if (state.responseVersion == version) {
                     state.responseTesting = false
-                    state.responseStatus = PilotDiagnostic.result(reply?.text)
+                    state.responseStatus = DiagnosticOutcome.message(result)
                 }
             }
         }
     }
 
     private fun save(settings: AssistantSettings) {
-        state.settings = settings
-        store.save(settings)
+        state.settingsSaveFailed = !store.save(settings)
+        if (!state.settingsSaveFailed) state.settings = settings
     }
 
     private fun talkDown() {
@@ -515,6 +526,8 @@ class MainActivity : ComponentActivity() {
         override fun test(settings: AssistantSettings) = this@MainActivity.test(settings)
 
         override val testResponse: (AssistantSettings) -> Unit = this@MainActivity::testResponse
+
+        override val providerSettings: (AssistantProvider) -> AssistantSettings? = { store.loadProvider(it) }
 
         override fun save(settings: AssistantSettings) = this@MainActivity.save(settings)
 

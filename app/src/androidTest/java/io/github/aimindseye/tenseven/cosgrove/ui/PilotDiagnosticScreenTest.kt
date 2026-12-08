@@ -19,7 +19,8 @@ class PilotDiagnosticScreenTest {
 
     @Test fun catalogAndResponseWithoutTyping() {
         val state = AssistantState()
-        state.settings = AssistantSettings(provider = AssistantProvider.Custom, address = "https://fixture.ts.net:8443/v1")
+        state.settings =
+            AssistantSettings(provider = AssistantProvider.Custom, address = "https://fixture.ts.net:8443/v1", apiKey = "fixture-only")
         var submitted = ""
         val actions =
             object : AssistantActions {
@@ -54,7 +55,11 @@ class PilotDiagnosticScreenTest {
                 override fun answerSms(answer: SmsAnswer) = Unit
             }
         compose.setContent { MaterialTheme { AssistantSettingsScreen(state, actions) } }
+        compose.onNodeWithTag("r643-model").performScrollTo().performClick()
         compose.onNodeWithTag("catalog-test").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("r643-overview").performScrollTo().performClick()
+        compose.onNodeWithTag("r643-diagnostics").performScrollTo().performClick()
         compose.onNodeWithTag("r641-test-response").performScrollTo().performClick()
         compose.onNodeWithTag("r641-response-result").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(PilotDiagnostic.MARKER).assertExists()

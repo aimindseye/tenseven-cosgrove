@@ -30,9 +30,41 @@ class AssistantStore(
             sendAutomatically = preferences.getBoolean(KEY_SEND_AUTOMATICALLY, true),
         )
 
-    fun save(settings: AssistantSettings) {
-        preferences
-            .edit()
+    /** Existing active preferences remain the compatibility source; retain other providers separately. */
+    fun loadProvider(provider: AssistantProvider): AssistantSettings? {
+        val active = load()
+        if (active.provider == provider) return active
+        val prefix = "provider.${provider.name}."
+        return if (preferences.getBoolean(prefix + "saved", false)) {
+            active.copy(
+                provider = provider,
+                address = preferences.getString(prefix + KEY_ADDRESS, null).orEmpty(),
+                apiKey = preferences.getString(prefix + KEY_API_KEY, null).orEmpty(),
+                model = preferences.getString(prefix + KEY_MODEL, null).orEmpty(),
+            )
+        } else {
+            null
+        }
+    }
+
+    private fun rememberProvider(
+        editor: android.content.SharedPreferences.Editor,
+        settings: AssistantSettings,
+    ) {
+        val provider = settings.provider ?: return
+        val prefix = "provider.${provider.name}."
+        editor
+            .putBoolean(prefix + "saved", true)
+            .putString(prefix + KEY_ADDRESS, settings.address)
+            .putString(prefix + KEY_API_KEY, settings.apiKey)
+            .putString(prefix + KEY_MODEL, settings.model)
+    }
+
+    fun save(settings: AssistantSettings): Boolean {
+        val editor = preferences.edit()
+        rememberProvider(editor, load())
+        rememberProvider(editor, settings)
+        return editor
             .putString(KEY_NAME, settings.name)
             .putString(KEY_PROVIDER, settings.provider?.name)
             .putString(KEY_ADDRESS, settings.address)
@@ -42,7 +74,7 @@ class AssistantStore(
             .putString(KEY_SPEECH_MODEL, settings.speechModel)
             .putString(KEY_MESSAGING_APP, settings.messagingApp)
             .putBoolean(KEY_SEND_AUTOMATICALLY, settings.sendAutomatically)
-            .apply()
+            .commit()
     }
 
     private companion object {

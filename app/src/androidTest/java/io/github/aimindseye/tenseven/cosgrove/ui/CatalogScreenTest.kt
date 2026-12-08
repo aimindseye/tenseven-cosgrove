@@ -48,6 +48,7 @@ class CatalogScreenTest {
                 override fun answerSms(answer: SmsAnswer) = Unit
             }
         compose.setContent { MaterialTheme { AssistantSettingsScreen(state, actions) } }
+        compose.onNodeWithTag("r643-model").performScrollTo().performClick()
         compose.onNodeWithTag("catalog-test").performScrollTo().performClick()
         compose.waitForIdle()
         return state
@@ -57,19 +58,22 @@ class CatalogScreenTest {
     fun soleModelIsDisplayedAndSavedWithoutManualSelection() {
         val state = show(listOf("local-chat"))
         compose.onNodeWithTag("catalog-model-local-chat").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("settings-done").performScrollTo().performClick()
+        compose.onNodeWithTag("settings-done").performClick()
         compose.runOnIdle { assertEquals("local-chat", state.settings.model) }
     }
 
     @Test
     fun multipleModelsAreSelectable() {
         val state = show(listOf("local-chat", "other"))
+        compose.onNodeWithTag("r643-choose-model").performScrollTo().performClick()
         compose
             .onNodeWithTag("catalog-model-other")
             .performScrollTo()
             .assertIsDisplayed()
             .performClick()
-        compose.onNodeWithTag("settings-done").performScrollTo().performClick()
+        compose.onNodeWithTag("r643-use-model").performClick()
+        compose.onNodeWithTag("r643-save").performClick()
+        compose.onNodeWithTag("settings-done").performClick()
         compose.runOnIdle { assertEquals("other", state.settings.model) }
     }
 }

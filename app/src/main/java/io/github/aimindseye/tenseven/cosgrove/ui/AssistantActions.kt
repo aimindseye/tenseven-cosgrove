@@ -1,5 +1,6 @@
 package io.github.aimindseye.tenseven.cosgrove.ui
 
+import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 
 /** What the screens ask the activity to do. */
@@ -10,6 +11,9 @@ interface AssistantActions {
 
     val testResponse: (AssistantSettings) -> Unit
         get() = {}
+
+    val providerSettings: (AssistantProvider) -> AssistantSettings?
+        get() = { null }
 
     fun save(settings: AssistantSettings)
 

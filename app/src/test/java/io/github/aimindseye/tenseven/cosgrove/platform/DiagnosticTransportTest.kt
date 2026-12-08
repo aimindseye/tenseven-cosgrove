@@ -5,6 +5,7 @@ import org.junit.Test
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 
@@ -74,10 +75,15 @@ class DiagnosticTransportTest {
         assertEquals(REQUEST, String(request))
         val bytes = body.toByteArray(Charsets.UTF_8)
         val header = "HTTP/1.1 $status\r\n${location}Content-Length: ${bytes.size}\r\nConnection: close\r\n\r\n"
-        socket.getOutputStream().apply {
-            write(header.toByteArray(Charsets.US_ASCII))
-            write(bytes)
-            flush()
+        try {
+            socket.getOutputStream().apply {
+                write(header.toByteArray(Charsets.US_ASCII))
+                write(bytes)
+                flush()
+            }
+        } catch (closed: SocketException) {
+            // The bounded client may close immediately on an oversized declared entity.
+            if (bytes.size <= MAX_BYTES) throw closed
         }
     }
 

@@ -3,186 +3,484 @@
 package io.github.aimindseye.tenseven.cosgrove.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import io.github.aimindseye.tenseven.cosgrove.core.ApiBase
 import io.github.aimindseye.tenseven.cosgrove.core.Appearance
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantText.t
-import io.github.aimindseye.tenseven.cosgrove.core.CatalogChoice
 import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
 import io.github.aimindseye.tenseven.cosgrove.core.Persona
+import io.github.aimindseye.tenseven.cosgrove.core.SettingsPolicy
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechModel
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechModels
 import io.github.aimindseye.tenseven.cosgrove.ui.design.ActionButton
 import io.github.aimindseye.tenseven.cosgrove.ui.design.ListRow
 import io.github.aimindseye.tenseven.cosgrove.ui.design.PageHeader
-import io.github.aimindseye.tenseven.cosgrove.ui.design.ScrollableScreen
 import io.github.aimindseye.tenseven.cosgrove.ui.design.SectionHeader
+import io.github.aimindseye.tenseven.cosgrove.ui.design.screenPadding
 import java.util.Locale
 
-/** Name, where answers come from, and the model. Saved on Done and on Back. */
-@Suppress("LongMethod") // One form, read top to bottom.
-@OptIn(ExperimentalFoundationApi::class)
+private enum class SettingsTab { AI, Voice, Actions, About }
+
+private enum class AiPanel { Overview, Provider, Connection, Model, Diagnostics }
+
+/** Draft changes never reach the network until durably saved. */
+private class SettingsEditor(
+    initial: AssistantSettings,
+) {
+    var draft by mutableStateOf(initial)
+    var tab by mutableStateOf(SettingsTab.AI)
+    var panel by mutableStateOf(AiPanel.Overview)
+    var confirmExit by mutableStateOf(false)
+
+    fun edit(
+        value: AssistantSettings,
+        state: AssistantState,
+    ) {
+        if (value != draft) state.invalidateCatalog()
+        draft = value
+    }
+
+    fun save(
+        state: AssistantState,
+        actions: AssistantActions,
+    ) {
+        val value = SettingsPolicy.normalized(draft)
+        state.settingsSaveFailed = false
+        actions.save(value)
+        if (!state.settingsSaveFailed && state.settings == value) draft = state.settings
+    }
+
+    fun close(state: AssistantState) {
+        if (draft != state.settings) {
+            confirmExit = true
+        } else {
+            state.invalidateCatalog()
+            state.showSettings = false
+        }
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun AssistantSettingsScreen(
     state: AssistantState,
     actions: AssistantActions,
 ) {
-    var edited by remember { mutableStateOf(state.settings) }
-    val resultPosition = remember { BringIntoViewRequester() }
+    val editor = remember { SettingsEditor(state.settings) }
     val focus = LocalFocusManager.current
+    LaunchedEffect(state.settings.speechModel) {
+        editor.draft = editor.draft.copy(speechModel = state.settings.speechModel)
+    }
     LaunchedEffect(state.models) {
-        if (state.models.isNotEmpty()) {
-            edited = edited.copy(model = CatalogChoice.resolve(edited.model, state.models))
-            if (state.models.size == 1) {
-                withFrameNanos { }
-                resultPosition.bringIntoView()
+        SettingsPolicy.discovered(state.settings, editor.draft, state.models)?.let {
+            if (it != state.settings) {
+                editor.draft = it
+                editor.save(state, actions)
             }
         }
     }
-    val close = {
-        actions.save(
-            edited.copy(
-                name = Persona.cleanName(edited.name),
-                model = CatalogChoice.resolve(edited.model, state.models),
-            ),
-        )
-        state.invalidateCatalog()
-        state.showSettings = false
+    BackHandler {
+        if (editor.tab == SettingsTab.AI && editor.panel != AiPanel.Overview) {
+            editor.panel = AiPanel.Overview
+        } else {
+            editor.close(state)
+        }
     }
-    BackHandler(onBack = close)
-    ScrollableScreen {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PageHeader(title = t("settings"), modifier = Modifier.weight(1f))
-            ActionButton(text = t("done"), modifier = Modifier.testTag("settings-done"), onClick = close)
-        }
-        OutlinedTextField(
-            value = edited.name,
-            onValueChange = { edited = edited.copy(name = it.take(Persona.MAX_NAME)) },
-            label = { Text(t("name")) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        SectionHeader(t("appearance"))
-        ListRow(
-            title = t("appearance_phone"),
-            subtitle = t("appearance_phone_detail"),
-            selected = edited.appearance == Appearance.Phone,
-            onClick = { edited = edited.copy(appearance = Appearance.Phone) },
-        )
-        ListRow(
-            title = t("appearance_tenseven"),
-            selected = edited.appearance == Appearance.TenSeven,
-            onClick = { edited = edited.copy(appearance = Appearance.TenSeven) },
-        )
-        AssistantRow(state, actions)
-        TextsSection(state, edited) { edited = it }
-        SectionHeader(t("provider"))
-        AssistantProvider.entries.forEach { provider ->
-            ListRow(
-                title = providerLabel(provider),
-                subtitle = providerDetail(provider),
-                selected = edited.provider == provider,
-                onClick = {
-                    edited = edited.copy(provider = provider, model = "")
-                    state.invalidateCatalog()
-                },
-            )
-        }
-        ConnectionFields(edited) {
-            if (edited.address != it.address || edited.apiKey != it.apiKey) state.invalidateCatalog()
-            edited = it
-        }
-        SectionHeader(t("model"))
-        OutlinedTextField(
-            value = edited.model,
-            onValueChange = {
-                state.invalidateResponse()
-                edited = edited.copy(model = it.trim())
-            },
-            label = { Text(t("model")) },
-            supportingText = if (edited.model.isBlank()) ({ Text(t("model_none")) }) else null,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        ActionButton(
-            text = if (state.testing) t("testing") else t("test_connection"),
-            modifier = Modifier.testTag("catalog-test"),
-            onClick = {
+    Surface(
+        modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .imePadding()
+                    .screenPadding(),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PageHeader(t("settings"), modifier = Modifier.weight(1f))
+                ActionButton(t("done"), Modifier.testTag("settings-done"), onClick = { editor.close(state) })
+            }
+            SettingsTabs(editor)
+            SaveStatus(editor, state)
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SettingsContent(editor, state, actions)
+            }
+            ActionButton("Save settings", Modifier.fillMaxWidth().testTag("r643-save"), onClick = {
                 focus.clearFocus()
-                actions.test(edited)
-            },
-        )
-        Column(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(resultPosition)) {
-            state.testStatus?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            state.models.forEach { model ->
-                ListRow(
-                    title = model,
-                    modifier = Modifier.testTag("catalog-model-$model"),
-                    selected = edited.model == model,
-                    onClick = {
-                        state.invalidateResponse()
-                        edited = edited.copy(model = model)
-                    },
+                editor.save(state, actions)
+            })
+        }
+    }
+    if (editor.confirmExit) ExitDialog(editor, state, actions)
+}
+
+@Composable
+private fun SettingsTabs(editor: SettingsEditor) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        SettingsTab.entries.forEach { tab ->
+            TextButton(
+                onClick = {
+                    editor.tab = tab
+                    editor.panel = AiPanel.Overview
+                },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .testTag("r643-tab-${tab.name}")
+                        .semantics { selected = editor.tab == tab },
+            ) {
+                Text(
+                    tab.name,
+                    color =
+                        if (editor.tab == tab) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                 )
             }
         }
-        PilotResponseSection(state, edited, actions) { focus.clearFocus() }
-        VoiceSection(state, actions)
-        Text(
-            t("privacy_note"),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    }
+}
+
+@Composable
+private fun SaveStatus(
+    editor: SettingsEditor,
+    state: AssistantState,
+) {
+    val text =
+        when {
+            state.settingsSaveFailed -> "Save failed — settings not confirmed"
+            editor.draft != state.settings -> "Unsaved changes"
+            else -> "Settings saved"
+        }
+    Text(
+        text,
+        modifier = Modifier.testTag("r643-save-status"),
+        style = MaterialTheme.typography.labelMedium,
+        color = if (state.settingsSaveFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+    )
+}
+
+@Composable
+private fun SettingsContent(
+    editor: SettingsEditor,
+    state: AssistantState,
+    actions: AssistantActions,
+) {
+    when (editor.tab) {
+        SettingsTab.AI -> {
+            AiSettings(editor, state, actions)
+        }
+
+        SettingsTab.Voice -> {
+            VoiceSection(state, actions)
+        }
+
+        SettingsTab.Actions -> {
+            AssistantRow(state, actions)
+            TextsSection(state, editor.draft) { editor.edit(it, state) }
+        }
+
+        SettingsTab.About -> {
+            AboutSettings(editor, state)
+        }
+    }
+}
+
+@Composable
+private fun ExitDialog(
+    editor: SettingsEditor,
+    state: AssistantState,
+    actions: AssistantActions,
+) {
+    AlertDialog(
+        onDismissRequest = { editor.confirmExit = false },
+        title = { Text("Unsaved changes") },
+        text = { Text("Save your changes before leaving settings?") },
+        confirmButton = {
+            TextButton(onClick = {
+                editor.save(state, actions)
+                if (!state.settingsSaveFailed && editor.draft == state.settings) {
+                    editor.confirmExit = false
+                    editor.close(state)
+                }
+            }) { Text("Save and close") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { editor.confirmExit = false }) { Text("Cancel") }
+                TextButton(onClick = {
+                    editor.draft = state.settings
+                    editor.confirmExit = false
+                    editor.close(state)
+                }) { Text("Discard") }
+            }
+        },
+    )
+}
+
+@Composable
+private fun AiSettings(
+    editor: SettingsEditor,
+    state: AssistantState,
+    actions: AssistantActions,
+) {
+    if (editor.panel != AiPanel.Overview) {
+        ActionButton(
+            "AI overview",
+            Modifier.testTag("r643-overview"),
+            primary = false,
+            onClick = { editor.panel = AiPanel.Overview },
+        )
+    }
+    when (editor.panel) {
+        AiPanel.Overview -> AiOverview(editor, state)
+        AiPanel.Provider -> ProviderPanel(editor, state, actions)
+        AiPanel.Connection -> ConnectionFields(editor.draft) { editor.edit(it, state) }
+        AiPanel.Model -> ModelPanel(editor, state, actions)
+        AiPanel.Diagnostics -> DiagnosticPanel(editor, state, actions)
+    }
+}
+
+@Composable
+private fun AiOverview(
+    editor: SettingsEditor,
+    state: AssistantState,
+) {
+    SectionHeader("Current AI configuration")
+    Text("Provider: " + (state.settings.provider?.let(::providerLabel) ?: "Not configured"))
+    (state.settings.base() as? ApiBase.Ready)?.let { Text("Endpoint: " + it.url) }
+    Text(
+        "Active model: " + state.settings.model.ifBlank { "Not configured" },
+        modifier = Modifier.testTag("r643-active-model"),
+    )
+    ListRow(
+        "Provider",
+        subtitle = "Choose AI provider",
+        modifier = Modifier.testTag("r643-provider"),
+        onClick = { editor.panel = AiPanel.Provider },
+    )
+    ListRow(
+        "Connection",
+        subtitle = "Server address and credential",
+        modifier = Modifier.testTag("r643-connection"),
+        onClick = { editor.panel = AiPanel.Connection },
+    )
+    ListRow(
+        "Model",
+        subtitle = "Discover and select",
+        modifier = Modifier.testTag("r643-model"),
+        onClick = { editor.panel = AiPanel.Model },
+    )
+    ListRow(
+        "Diagnostics",
+        subtitle = "Test saved configuration",
+        modifier = Modifier.testTag("r643-diagnostics"),
+        onClick = { editor.panel = AiPanel.Diagnostics },
+    )
+}
+
+@Composable
+private fun ProviderPanel(
+    editor: SettingsEditor,
+    state: AssistantState,
+    actions: AssistantActions,
+) {
+    SectionHeader("Provider")
+    Text("Choose a private server for private data. Hosted providers send requests outside your network.")
+    AssistantProvider.entries.forEach { provider ->
+        ListRow(
+            title = providerLabel(provider),
+            subtitle = providerDetail(provider),
+            selected = editor.draft.provider == provider,
+            onClick = {
+                val stored = actions.providerSettings(provider) ?: state.settings.takeIf { it.provider == provider }
+                editor.edit(SettingsPolicy.selectProvider(editor.draft, provider, stored), state)
+                editor.panel = AiPanel.Connection
+            },
         )
     }
 }
 
 @Composable
-private fun PilotResponseSection(
+private fun ModelPanel(
+    editor: SettingsEditor,
     state: AssistantState,
-    edited: AssistantSettings,
     actions: AssistantActions,
-    clearFocus: () -> Unit,
 ) {
-    if (edited.provider != AssistantProvider.Custom) return
+    var picker by remember { mutableStateOf(false) }
+    SectionHeader("Model")
+    OutlinedTextField(
+        value = editor.draft.model,
+        onValueChange = { editor.edit(editor.draft.copy(model = it), state) },
+        label = { Text(t("model")) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag("r643-model-value"),
+    )
+    DiscoverButton(editor, state, actions)
+    state.testStatus?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    state.models.singleOrNull()?.let { model ->
+        Text("Discovered: $model", Modifier.testTag("catalog-model-$model"))
+    }
     ActionButton(
-        text = if (state.responseTesting) "Testing AI response…" else "Test AI Response",
-        modifier = Modifier.testTag("r641-test-response"),
+        "Choose model",
+        Modifier.testTag("r643-choose-model"),
+        primary = false,
+        onClick = { picker = true },
+    )
+    if (picker) ModelPicker(editor, state) { picker = false }
+}
+
+@Composable
+private fun DiscoverButton(
+    editor: SettingsEditor,
+    state: AssistantState,
+    actions: AssistantActions,
+) {
+    val focus = LocalFocusManager.current
+    val ready = editor.draft == state.settings && !state.settingsSaveFailed
+    Button(
         onClick = {
-            clearFocus()
-            if (!state.testing && !state.responseTesting) {
-                actions.testResponse(edited.copy(model = CatalogChoice.resolve(edited.model, state.models)))
+            focus.clearFocus()
+            actions.test(state.settings)
+        },
+        enabled = ready && !state.testing && !state.responseTesting,
+        modifier = Modifier.fillMaxWidth().testTag("catalog-test"),
+    ) { Text(if (state.testing) t("testing") else "Discover models") }
+    if (!ready) Text("Save settings before discovering models.")
+}
+
+@Composable
+private fun ModelPicker(
+    editor: SettingsEditor,
+    state: AssistantState,
+    close: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    var chosen by remember { mutableStateOf(editor.draft.model) }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text("Choose model") },
+        text = {
+            Column {
+                OutlinedTextField(query, { query = it }, label = { Text("Search models") }, singleLine = true)
+                Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    state.models.filter { it.contains(query, ignoreCase = true) }.forEach { model ->
+                        ListRow(
+                            model,
+                            Modifier.testTag("catalog-model-$model"),
+                            selected = chosen == model,
+                            onClick = { chosen = model },
+                        )
+                    }
+                }
             }
         },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    editor.edit(editor.draft.copy(model = chosen), state)
+                    close()
+                },
+                enabled = chosen in state.models,
+                modifier = Modifier.testTag("r643-use-model"),
+            ) { Text("Use selected model") }
+        },
+        dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
     )
-    state.responseStatus?.let { Text(it, modifier = Modifier.testTag("r641-response-result")) }
-    Text(
-        "Uses built-in synthetic text only. No conversation history is sent.",
-        style = MaterialTheme.typography.bodySmall,
+}
+
+@Composable
+private fun DiagnosticPanel(
+    editor: SettingsEditor,
+    state: AssistantState,
+    actions: AssistantActions,
+) {
+    SectionHeader("Diagnostics")
+    Text("Tests use saved settings and synthetic text only.")
+    Text("Active model: " + state.settings.model.ifBlank { "Not configured" })
+    if (SettingsPolicy.privatePilot(state.settings)) {
+        val ready = editor.draft == state.settings && !state.settingsSaveFailed && !state.testing
+        Button(
+            onClick = { actions.testResponse(state.settings) },
+            enabled = ready && !state.responseTesting,
+            modifier = Modifier.fillMaxWidth().testTag("r641-test-response"),
+        ) { Text(if (state.responseTesting) "Testing AI response…" else "Test AI Response") }
+        if (!ready) Text("Save settings before testing.")
+        state.responseStatus?.let { Text(it, modifier = Modifier.testTag("r641-response-result")) }
+    } else {
+        Text("Synthetic response test requires a saved private Tailscale HTTPS gateway.")
+    }
+    ActionButton("Reset test status", primary = false, onClick = { state.invalidateCatalog() })
+}
+
+@Composable
+private fun AboutSettings(
+    editor: SettingsEditor,
+    state: AssistantState,
+) {
+    OutlinedTextField(
+        value = editor.draft.name,
+        onValueChange = { editor.edit(editor.draft.copy(name = it.take(Persona.MAX_NAME)), state) },
+        label = { Text(t("name")) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
     )
+    SectionHeader(t("appearance"))
+    ListRow(
+        t("appearance_phone"),
+        subtitle = t("appearance_phone_detail"),
+        selected = editor.draft.appearance == Appearance.Phone,
+        onClick = { editor.edit(editor.draft.copy(appearance = Appearance.Phone), state) },
+    )
+    ListRow(
+        t("appearance_tenseven"),
+        selected = editor.draft.appearance == Appearance.TenSeven,
+        onClick = { editor.edit(editor.draft.copy(appearance = Appearance.TenSeven), state) },
+    )
+    Text(t("privacy_note"), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
@@ -227,7 +525,7 @@ private fun ConnectionFields(
     onChange: (AssistantSettings) -> Unit,
 ) {
     val provider = edited.provider ?: return
-    if (provider.onOwnNetwork) {
+    if (SettingsPolicy.hasAddress(provider)) {
         OutlinedTextField(
             value = edited.address,
             onValueChange = { onChange(edited.copy(address = it.trim())) },
@@ -237,10 +535,10 @@ private fun ConnectionFields(
                 if (provider == AssistantProvider.Ollama) ({ Text(t("ollama_address_detail")) }) else null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("r643-endpoint"),
         )
     }
-    if (provider.needsKey || provider == AssistantProvider.Custom) {
+    if (SettingsPolicy.hasKey(provider)) {
         OutlinedTextField(
             value = edited.apiKey,
             onValueChange = { onChange(edited.copy(apiKey = it.trim())) },
@@ -266,7 +564,7 @@ private fun voiceSubtitle(model: SpeechModel): String {
 private fun providerLabel(provider: AssistantProvider): String =
     when (provider) {
         AssistantProvider.Ollama -> t("provider_ollama")
-        AssistantProvider.Custom -> t("provider_custom")
+        AssistantProvider.Custom -> "Private gateway / custom server"
         else -> provider.name
     }
 

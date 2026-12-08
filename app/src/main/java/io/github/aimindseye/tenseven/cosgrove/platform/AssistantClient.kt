@@ -7,6 +7,7 @@ import java.net.HttpURLConnection
 import java.net.Proxy
 import java.net.SocketTimeoutException
 import java.net.URI
+import javax.net.ssl.SSLException
 
 /** What a request ended in, before the screen words it. */
 sealed interface CallResult {
@@ -29,7 +30,6 @@ object AssistantClient {
     private const val READ_MS = 120_000
     private const val HTTP_ERROR = 400
     private const val HTTP_OK = 200
-    private const val MAX_DIAGNOSTIC_BYTES = 131_072
 
     fun chat(
         base: String,
@@ -41,6 +41,11 @@ object AssistantClient {
         base: String,
         apiKey: String,
     ): CallResult = call("$base/models", apiKey, null)
+
+    fun diagnosticModels(
+        base: String,
+        apiKey: String,
+    ): CallResult = call("$base/models", apiKey, null, diagnostic = true)
 
     fun diagnosticChat(
         base: String,
@@ -66,6 +71,8 @@ object AssistantClient {
             if (diagnostic) diagnosticResult(connection) else regularResult(connection)
         } catch (_: SocketTimeoutException) {
             CallResult.Timeout
+        } catch (_: SSLException) {
+            if (diagnostic) CallResult.HttpError("TLS verification failed") else CallResult.Unreachable
         } catch (_: IOException) {
             CallResult.Unreachable
         } finally {
@@ -79,7 +86,11 @@ object AssistantClient {
         body: String?,
         diagnostic: Boolean,
     ) {
-        if (diagnostic) connection.instanceFollowRedirects = false
+        if (diagnostic) {
+            connection.instanceFollowRedirects = false
+            connection.setRequestProperty("Connection", "close")
+            connection.setRequestProperty("Accept-Encoding", "identity")
+        }
         connection.connectTimeout = CONNECT_MS
         connection.readTimeout = READ_MS
         connection.setRequestProperty("Accept", "application/json")
@@ -88,19 +99,16 @@ object AssistantClient {
             connection.requestMethod = "POST"
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val bytes = body.toByteArray(Charsets.UTF_8)
+            if (diagnostic) connection.setFixedLengthStreamingMode(bytes.size)
+            connection.outputStream.use { it.write(bytes) }
         }
     }
 
     private fun diagnosticResult(connection: HttpURLConnection): CallResult {
         val code = connection.responseCode
         if (code != HTTP_OK) return CallResult.HttpError("$code")
-        val bytes = connection.inputStream.use { it.readNBytes(MAX_DIAGNOSTIC_BYTES + 1) }
-        return if (bytes.size > MAX_DIAGNOSTIC_BYTES) {
-            CallResult.HttpError("Response too large")
-        } else {
-            CallResult.Ok(bytes.toString(Charsets.UTF_8))
-        }
+        return connection.inputStream.use { BoundedResponse.read(it, connection.contentLengthLong) }
     }
 
     private fun regularResult(connection: HttpURLConnection): CallResult {

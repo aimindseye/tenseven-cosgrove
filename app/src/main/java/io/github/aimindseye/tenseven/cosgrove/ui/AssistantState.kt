@@ -24,6 +24,7 @@ data class PendingSms(
 /** The screen's state. The conversation lives here only: never written to storage. */
 class AssistantState {
     var settings by mutableStateOf(AssistantSettings())
+    var settingsSaveFailed by mutableStateOf(false)
     val turns = mutableStateListOf<ChatTurn>()
     var draft by mutableStateOf("")
     var busy by mutableStateOf(false)
