@@ -8,6 +8,8 @@ interface AssistantActions {
 
     fun test(settings: AssistantSettings)
 
+    fun testResponse(settings: AssistantSettings) = Unit
+
     fun save(settings: AssistantSettings)
 
     /** Hold-to-talk: the microphone is open only from [talkDown] to [talkUp]. */

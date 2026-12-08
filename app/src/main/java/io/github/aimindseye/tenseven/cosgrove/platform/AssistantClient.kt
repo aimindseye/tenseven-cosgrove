@@ -42,13 +42,26 @@ object AssistantClient {
         apiKey: String,
     ): CallResult = call("$base/models", apiKey, null)
 
+    fun diagnosticChat(
+        base: String,
+        apiKey: String,
+        body: String,
+    ): CallResult = call("$base/chat/completions", apiKey, body, diagnostic = true)
+
     private fun call(
         url: String,
         apiKey: String,
         body: String?,
+        diagnostic: Boolean = false,
     ): CallResult {
-        val connection = URI(url).toURL().openConnection() as HttpURLConnection
+        val connection =
+            if (diagnostic) {
+                URI(url).toURL().openConnection(java.net.Proxy.NO_PROXY) as HttpURLConnection
+            } else {
+                URI(url).toURL().openConnection() as HttpURLConnection
+            }
         return try {
+            if (diagnostic) connection.instanceFollowRedirects = false
             connection.connectTimeout = CONNECT_MS
             connection.readTimeout = READ_MS
             connection.setRequestProperty("Accept", "application/json")
@@ -60,8 +73,16 @@ object AssistantClient {
                 connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             }
             val code = connection.responseCode
+            if (diagnostic && code != 200) return CallResult.HttpError("$code")
             val stream = if (code >= HTTP_ERROR) connection.errorStream else connection.inputStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val text =
+                if (diagnostic) {
+                    val bytes = stream?.use { it.readNBytes(131_073) } ?: ByteArray(0)
+                    if (bytes.size > 131_072) return CallResult.HttpError("Response too large")
+                    bytes.toString(Charsets.UTF_8)
+                } else {
+                    stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                }
             if (code >= HTTP_ERROR) {
                 val reply = ChatProtocol.reply(text)
                 CallResult.HttpError(if (reply is ChatReply.Failed) "$code ${reply.message}" else "$code")

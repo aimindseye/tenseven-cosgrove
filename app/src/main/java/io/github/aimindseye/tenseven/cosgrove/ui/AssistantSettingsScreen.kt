@@ -3,27 +3,35 @@
 package io.github.aimindseye.tenseven.cosgrove.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import io.github.aimindseye.tenseven.cosgrove.core.Appearance
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantText.t
+import io.github.aimindseye.tenseven.cosgrove.core.CatalogChoice
 import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
 import io.github.aimindseye.tenseven.cosgrove.core.Persona
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechModel
@@ -37,21 +45,34 @@ import java.util.Locale
 
 /** Name, where answers come from, and the model. Saved on Done and on Back. */
 @Suppress("LongMethod") // One form, read top to bottom.
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AssistantSettingsScreen(
     state: AssistantState,
     actions: AssistantActions,
 ) {
     var edited by remember { mutableStateOf(state.settings) }
+    val resultPosition = remember { BringIntoViewRequester() }
+    val focus = LocalFocusManager.current
+    LaunchedEffect(state.models) {
+        if (state.models.isNotEmpty()) {
+            edited = edited.copy(model = CatalogChoice.resolve(edited.model, state.models))
+            if (state.models.size == 1) {
+                withFrameNanos { }
+                resultPosition.bringIntoView()
+            }
+        }
+    }
     val close = {
-        actions.save(edited.copy(name = Persona.cleanName(edited.name)))
+        actions.save(edited.copy(name = Persona.cleanName(edited.name), model = CatalogChoice.resolve(edited.model, state.models)))
+        state.invalidateCatalog()
         state.showSettings = false
     }
     BackHandler(onBack = close)
     ScrollableScreen {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PageHeader(title = t("settings"), modifier = Modifier.weight(1f))
-            ActionButton(text = t("done"), onClick = close)
+            ActionButton(text = t("done"), modifier = Modifier.testTag("settings-done"), onClick = close)
         }
         OutlinedTextField(
             value = edited.name,
@@ -82,16 +103,21 @@ internal fun AssistantSettingsScreen(
                 selected = edited.provider == provider,
                 onClick = {
                     edited = edited.copy(provider = provider, model = "")
-                    state.models = emptyList()
-                    state.testStatus = null
+                    state.invalidateCatalog()
                 },
             )
         }
-        ConnectionFields(edited) { edited = it }
+        ConnectionFields(edited) {
+            if (edited.address != it.address || edited.apiKey != it.apiKey) state.invalidateCatalog()
+            edited = it
+        }
         SectionHeader(t("model"))
         OutlinedTextField(
             value = edited.model,
-            onValueChange = { edited = edited.copy(model = it.trim()) },
+            onValueChange = {
+                state.invalidateResponse()
+                edited = edited.copy(model = it.trim())
+            },
             label = { Text(t("model")) },
             supportingText = if (edited.model.isBlank()) ({ Text(t("model_none")) }) else null,
             singleLine = true,
@@ -99,14 +125,41 @@ internal fun AssistantSettingsScreen(
         )
         ActionButton(
             text = if (state.testing) t("testing") else t("test_connection"),
-            onClick = { actions.test(edited) },
+            modifier = Modifier.testTag("catalog-test"),
+            onClick = {
+                focus.clearFocus()
+                actions.test(edited)
+            },
         )
-        state.testStatus?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        state.models.forEach { model ->
-            ListRow(title = model, selected = edited.model == model, onClick = {
-                edited =
-                    edited.copy(model = model)
-            })
+        Column(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(resultPosition)) {
+            state.testStatus?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            state.models.forEach { model ->
+                ListRow(
+                    title = model,
+                    modifier = Modifier.testTag("catalog-model-$model"),
+                    selected = edited.model == model,
+                    onClick = {
+                        state.invalidateResponse()
+                        edited = edited.copy(model = model)
+                    },
+                )
+            }
+        }
+        if (edited.provider == AssistantProvider.Custom) {
+            ActionButton(
+                text = if (state.responseTesting) "Testing AI response…" else "Test AI Response",
+                modifier = Modifier.testTag("r641-test-response"),
+                onClick = {
+                    focus.clearFocus()
+                    if (!state.testing &&
+                        !state.responseTesting
+                    ) {
+                        actions.testResponse(edited.copy(model = CatalogChoice.resolve(edited.model, state.models)))
+                    }
+                },
+            )
+            state.responseStatus?.let { Text(it, modifier = Modifier.testTag("r641-response-result")) }
+            Text("Uses built-in synthetic text only. No conversation history is sent.", style = MaterialTheme.typography.bodySmall)
         }
         VoiceSection(state, actions)
         Text(
