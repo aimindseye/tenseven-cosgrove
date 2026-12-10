@@ -37,17 +37,6 @@ class AssistantState {
     var testing by mutableStateOf(false)
     var testStatus by mutableStateOf<String?>(null)
     var models by mutableStateOf<List<String>>(emptyList())
-    var responseStatus by mutableStateOf<String?>(null)
-    var responseTesting by mutableStateOf(false)
-    var responseVersion = 0L
-        private set
-
-    fun invalidateResponse() {
-        responseVersion++
-        responseStatus = null
-        responseTesting = false
-    }
-
     var catalogVersion = 0L
         private set
 
@@ -55,7 +44,6 @@ class AssistantState {
         catalogVersion++
         connectionChecking = false
         connectionResult = null
-        invalidateResponse()
         models = emptyList()
         testStatus = null
         testing = false
