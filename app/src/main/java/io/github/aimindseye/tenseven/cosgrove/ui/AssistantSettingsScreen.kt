@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import io.github.aimindseye.tenseven.cosgrove.BuildConfig
 import io.github.aimindseye.tenseven.cosgrove.core.Appearance
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
@@ -63,7 +62,7 @@ import java.util.Locale
 
 private enum class SettingsTab { AI, Voice, Actions, About }
 
-private enum class AiPanel { Overview, Provider, Model, Result, Diagnostics }
+private enum class AiPanel { Overview, Provider, Model, Result }
 
 /** Draft changes never reach the network until durably saved. */
 private class SettingsEditor(
@@ -96,7 +95,7 @@ private class SettingsEditor(
         if (draft != state.settings) {
             confirmExit = true
         } else {
-            if (state.testing || state.responseTesting || state.connectionChecking) state.invalidateCatalog()
+            if (state.testing || state.connectionChecking) state.invalidateCatalog()
             state.showSettings = false
         }
     }
@@ -192,9 +191,9 @@ private fun SettingsFooter(
                         actions.checkConnection(state.settings)
                     }
                 },
-                enabled = !state.busy && !state.connectionChecking && !state.testing && !state.responseTesting,
+                enabled = !state.busy && !state.connectionChecking && !state.testing,
                 modifier = Modifier.weight(2f).heightIn(min = Spacing.Xxxl).testTag("c1-save-test"),
-            ) { Text("Save & test connection") }
+            ) { Text("Save & check connection") }
             SaveSettingsButton(editor, state, actions, Modifier.weight(1f))
         }
     } else {
@@ -346,7 +345,6 @@ private fun AiSettings(
         AiPanel.Provider -> ProviderPanel(editor, state, actions)
         AiPanel.Model -> ModelPanel(editor, state, actions)
         AiPanel.Result -> ConnectionResultPanel(editor, state)
-        AiPanel.Diagnostics -> DiagnosticPanel(editor, state, actions)
     }
 }
 
@@ -379,28 +377,33 @@ private fun AiOverview(
         modifier = Modifier.testTag("r643-model"),
         onClick = { editor.panel = AiPanel.Model },
     )
-    Text(
-        if (provider.onOwnNetwork) {
-            "Requests are sent to your configured server. No automatic cloud fallback."
-        } else {
-            "Requests are sent to ${provider.company}. A synthetic connection test may use API quota."
-        },
-        style = MaterialTheme.typography.bodySmall,
-    )
-    if (!BuildConfig.GENERAL_PROVIDERS) {
-        Text("This build permits only its bound private gateway.", style = MaterialTheme.typography.bodySmall)
-    }
+    LocalPolicyRow(editor, state)
     if (editor.draft == state.settings) {
         state.connectionResult?.let { result ->
-            Text(if (result.ready) "AI is ready" else result.detail, Modifier.testTag("c1-last-result"))
+            Text(if (result.ready) "Server and model found" else result.detail, Modifier.testTag("c1-last-result"))
         }
     }
-    ListRow(
-        "Advanced diagnostics",
-        subtitle = "Technical connection details",
-        modifier = Modifier.testTag("r643-diagnostics"),
-        onClick = { editor.panel = AiPanel.Diagnostics },
-    )
+}
+
+@Composable
+private fun LocalPolicyRow(
+    editor: SettingsEditor,
+    state: AssistantState,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            Text("Local only")
+            Text(
+                "Disable only to use an external AI service. No automatic fallback.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Switch(
+            checked = editor.draft.localOnly,
+            onCheckedChange = { editor.edit(editor.draft.copy(localOnly = it), state) },
+            modifier = Modifier.testTag("c1-local-only"),
+        )
+    }
 }
 
 @Composable
@@ -411,9 +414,9 @@ private fun ConnectionResultPanel(
     SectionHeader("AI connection")
     val result = state.connectionResult
     if (state.connectionChecking) {
-        Text("Testing saved configuration…", Modifier.testTag("c1-checking"))
+        Text("Checking saved server and model…", Modifier.testTag("c1-checking"))
     } else if (result != null) {
-        val heading = if (result.ready) "AI is ready" else "Connection needs attention"
+        val heading = if (result.ready) "Server and model found" else "Connection needs attention"
         Text(heading, style = MaterialTheme.typography.titleMedium)
         Text(result.detail, Modifier.testTag("c1-result"))
         listOf(
@@ -522,7 +525,7 @@ private fun DiscoverButton(
             focus.clearFocus()
             actions.test(state.settings)
         },
-        enabled = ready && !state.testing && !state.responseTesting && !state.connectionChecking,
+        enabled = ready && !state.testing && !state.connectionChecking,
         modifier = Modifier.fillMaxWidth().testTag("catalog-test"),
     ) { Text(if (state.testing) t("testing") else "Discover models") }
     if (!ready) Text("Save connection settings before discovering models.")
@@ -566,31 +569,6 @@ private fun ModelPicker(
         },
         dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
     )
-}
-
-@Composable
-private fun DiagnosticPanel(
-    editor: SettingsEditor,
-    state: AssistantState,
-    actions: AssistantActions,
-) {
-    SectionHeader("Diagnostics")
-    Text("Tests use saved settings and synthetic text only.")
-    Text("Active model: " + state.settings.model.ifBlank { "Not configured" })
-    if (SettingsPolicy.privatePilot(state.settings)) {
-        val idle = !state.testing && !state.connectionChecking
-        val ready = editor.draft == state.settings && !state.settingsSaveFailed && idle
-        Button(
-            onClick = { actions.testResponse(state.settings) },
-            enabled = ready && !state.responseTesting,
-            modifier = Modifier.fillMaxWidth().testTag("r641-test-response"),
-        ) { Text(if (state.responseTesting) "Testing AI response…" else "Test AI Response") }
-        if (!ready) Text("Save settings before testing.")
-        state.responseStatus?.let { Text(it, modifier = Modifier.testTag("r641-response-result")) }
-    } else {
-        Text("Synthetic response test requires a saved private Tailscale HTTPS gateway.")
-    }
-    ActionButton("Reset test status", primary = false, onClick = { state.invalidateCatalog() })
 }
 
 @Composable
@@ -665,9 +643,9 @@ private fun ConnectionFields(
     if (SettingsPolicy.hasAddress(provider)) {
         OutlinedTextField(
             value = edited.address,
-            onValueChange = { onChange(edited.copy(address = it.trim())) },
+            onValueChange = { onChange(SettingsPolicy.withAddress(edited, it)) },
             label = { Text(t("address")) },
-            placeholder = { Text(t("address_hint")) },
+            placeholder = { Text("Enter server URL") },
             supportingText =
                 if (provider == AssistantProvider.Ollama) ({ Text(t("ollama_address_detail")) }) else null,
             singleLine = true,
@@ -702,7 +680,7 @@ private fun voiceSubtitle(model: SpeechModel): String {
 private fun providerLabel(provider: AssistantProvider): String =
     when (provider) {
         AssistantProvider.Ollama -> t("provider_ollama")
-        AssistantProvider.Custom -> "Private gateway / custom server"
+        AssistantProvider.Custom -> "Custom server"
         else -> provider.name
     }
 
