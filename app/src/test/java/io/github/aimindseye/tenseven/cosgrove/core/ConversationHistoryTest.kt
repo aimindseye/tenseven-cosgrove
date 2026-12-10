@@ -1,7 +1,6 @@
 package io.github.aimindseye.tenseven.cosgrove.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -55,6 +54,7 @@ class ConversationHistoryTest {
         }
         assertEquals(2, messages(body(history, "Valid")).size)
         assertTrue(history.plan(AssistantSettings(), "Valid") is AskPlan.Blocked)
-        assertFalse(body(history, "Valid").contains("Answer"))
+        assertEquals("Valid", Json.at(messages(body(history, "Valid")), 1, "content"))
+        assertNull(history.plan(settings, "\\".repeat(4096)))
     }
 }

@@ -24,13 +24,12 @@ class ConversationHistory {
     ): AskPlan? {
         if (!validMessage(question)) return null
         val next = ChatTurn(true, question)
-        for (skip in 0..completed.size step PAIR_SIZE) {
-            val plan = AskPlan.chat(settings, completed.drop(skip) + next)
-            if (plan !is AskPlan.Send || plan.body.toByteArray(Charsets.UTF_8).size <= ChatProtocol.MAX_REQUEST_BYTES) {
-                return plan
+        return (0..completed.size step PAIR_SIZE)
+            .asSequence()
+            .map { skip -> AskPlan.chat(settings, completed.drop(skip) + next) }
+            .firstOrNull { plan ->
+                plan !is AskPlan.Send || plan.body.toByteArray(Charsets.UTF_8).size <= ChatProtocol.MAX_REQUEST_BYTES
             }
-        }
-        return null
     }
 
     private fun validMessage(text: String): Boolean =
