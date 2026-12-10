@@ -1,13 +1,14 @@
 package io.github.aimindseye.tenseven.cosgrove.platform
 
-import io.github.aimindseye.tenseven.cosgrove.BuildConfig
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.C1Stage
+import io.github.aimindseye.tenseven.cosgrove.core.C1Status
+import io.github.aimindseye.tenseven.cosgrove.core.ChatProtocol
+import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.BufferedReader
 import java.net.InetAddress
@@ -20,8 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Real loopback HTTP, using only Android-visible standard Java networking APIs. */
 class C1GeneralTransportTest {
     @Test
-    fun explicitGeneralBuildUsesCatalogAndOneSyntheticRequestWithoutAuthOrRedirect() {
-        assumeTrue(BuildConfig.GENERAL_PROVIDERS)
+    fun catalogAndExplicitUserChatUseTheConfiguredServerWithoutAuthOrRedirect() {
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
             server.soTimeout = TIMEOUT_MS
             val requests = AtomicInteger()
@@ -59,7 +59,12 @@ class C1GeneralTransportTest {
                 model = "fixture",
                 name = "Private name",
             )
-        assertTrue(C1Diagnostics.run(settings).ready)
+        val catalog = C1Diagnostics.run(settings)
+        assertTrue(catalog.ready)
+        assertEquals(C1Status.NotTested, catalog.status(C1Stage.Response))
+        assertEquals(1, requests.get())
+        val userBody = ChatProtocol.chatBody(settings.model, "", listOf(ChatTurn(true, "Manual message")))
+        assertTrue(C1Transport.chat(settings, userBody) is CallResult.Ok)
         assertEquals(2, requests.get())
         val missing = C1Diagnostics.run(settings.copy(model = "missing"))
         assertEquals(C1Stage.Model, missing.stage)
@@ -118,7 +123,7 @@ class C1GeneralTransportTest {
         }
         val body = String(chars)
         assertFalse(body.contains("Private name"))
-        assertTrue(body.contains("square and a rectangle"))
+        assertTrue(body.contains("Manual message"))
     }
 
     private fun readHeaders(reader: BufferedReader): Map<String, String> {
@@ -134,17 +139,16 @@ class C1GeneralTransportTest {
     }
 
     @Test
-    fun unapprovedBuildRouteDoesNotReachLoopback() {
-        assumeTrue(!BuildConfig.GENERAL_PROVIDERS)
+    fun localOnlyRejectsExternalAddressBeforeNetwork() {
         val settings =
             AssistantSettings(
-                provider = AssistantProvider.Ollama,
-                address = "http://127.0.0.1:1",
+                provider = AssistantProvider.Custom,
+                address = "https://external.invalid/v1",
                 model = "fixture",
             )
-        assertEquals(CallResult.HttpError("Private gateway required"), C1Transport.models(settings))
+        assertEquals(CallResult.HttpError("Connection configuration not permitted"), C1Transport.models(settings))
         assertTrue(C1Transport.chat(settings, "fixture") is CallResult.HttpError)
-        assertEquals(C1Stage.Connection, C1Diagnostics.run(settings).stage)
+        assertEquals(C1Stage.Setup, C1Diagnostics.run(settings).stage)
     }
 
     private companion object {
