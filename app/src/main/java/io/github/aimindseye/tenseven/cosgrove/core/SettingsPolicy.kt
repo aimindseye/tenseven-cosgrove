@@ -20,7 +20,7 @@ object SettingsPolicy {
         }
     }
 
-    fun hasAddress(provider: AssistantProvider?): Boolean = provider?.onOwnNetwork == true
+    fun hasAddress(provider: AssistantProvider?): Boolean = provider != null
 
     fun hasKey(provider: AssistantProvider?): Boolean {
         val requiresKey = provider?.needsKey == true
@@ -35,19 +35,14 @@ object SettingsPolicy {
             model = settings.model.trim(),
         )
 
-    fun discovered(
-        saved: AssistantSettings,
-        draft: AssistantSettings,
-        models: List<String>,
-    ): AssistantSettings? =
-        if (saved == draft && models.size == 1 && models.single().isNotBlank()) {
-            saved.copy(model = models.single())
+    /** Never carry the previous server's credential or model to a changed address. */
+    fun withAddress(
+        settings: AssistantSettings,
+        address: String,
+    ): AssistantSettings =
+        if (settings.address.trim() == address.trim()) {
+            settings.copy(address = address.trim())
         } else {
-            null
+            settings.copy(address = address.trim(), apiKey = "", model = "")
         }
-
-    fun privatePilot(settings: AssistantSettings): Boolean {
-        val base = settings.base() as? ApiBase.Ready ?: return false
-        return settings.provider == AssistantProvider.Custom && PilotDiagnostic.allowed(base.url, settings.apiKey)
-    }
 }
