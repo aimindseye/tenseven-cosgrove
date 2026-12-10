@@ -3,6 +3,7 @@ package io.github.aimindseye.tenseven.cosgrove.platform
 import io.github.aimindseye.tenseven.cosgrove.core.ApiBase
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.C1Access
+import io.github.aimindseye.tenseven.cosgrove.core.ChatProtocol
 import io.github.aimindseye.tenseven.cosgrove.core.ServerAddress
 import java.net.HttpURLConnection
 import java.net.InetAddress
@@ -11,8 +12,6 @@ import java.net.URI
 
 /** Use only the explicitly saved destination; never follow redirects or switch providers. */
 object C1Transport {
-    private const val MAX_REQUEST = 8192
-
     fun models(settings: AssistantSettings): CallResult = call(settings, ApiRoute.MODELS, null)
 
     fun chat(
@@ -41,7 +40,7 @@ object C1Transport {
     ): CallResult {
         val bytes = body?.toByteArray(Charsets.UTF_8)
         return when {
-            bytes != null && bytes.size !in 1..MAX_REQUEST -> {
+            bytes != null && bytes.size !in 1..ChatProtocol.MAX_REQUEST_BYTES -> {
                 CallResult.HttpError("Request too large or empty")
             }
 

@@ -8,6 +8,7 @@ import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.ButlerAction
 import io.github.aimindseye.tenseven.cosgrove.core.C1Result
 import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
+import io.github.aimindseye.tenseven.cosgrove.core.ConversationHistory
 import io.github.aimindseye.tenseven.cosgrove.core.MessagingApp
 import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
 import io.github.aimindseye.tenseven.cosgrove.core.TextRoute
@@ -27,6 +28,7 @@ class AssistantState {
     var settings by mutableStateOf(AssistantSettings())
     var settingsSaveFailed by mutableStateOf(false)
     val turns = mutableStateListOf<ChatTurn>()
+    val aiHistory = ConversationHistory()
     var draft by mutableStateOf("")
     var busy by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
@@ -77,7 +79,10 @@ class AssistantState {
     val textRoute: TextRoute get() = MessagingApps.route(textApp, settings.sendAutomatically)
 
     fun newChat() {
+        if (busy) return
+        aiHistory.clear()
         turns.clear()
+        draft = ""
         error = null
         pendingSms = null
     }

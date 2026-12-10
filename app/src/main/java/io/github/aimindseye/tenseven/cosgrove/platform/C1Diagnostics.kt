@@ -9,9 +9,9 @@ import io.github.aimindseye.tenseven.cosgrove.core.C1Result
 import io.github.aimindseye.tenseven.cosgrove.core.C1Stage
 import io.github.aimindseye.tenseven.cosgrove.core.ChatProtocol
 import io.github.aimindseye.tenseven.cosgrove.core.ChatReply
-import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
+import io.github.aimindseye.tenseven.cosgrove.core.ConversationHistory
 
-/** Discovery sends no prompt. A response test sends only text explicitly entered by the owner. */
+/** Discovery sends no prompt. A response test uses the standard system role and one manually entered message. */
 object C1Diagnostics {
     fun run(
         settings: AssistantSettings,
@@ -29,13 +29,13 @@ object C1Diagnostics {
     fun response(
         settings: AssistantSettings,
         message: String,
-    ): CallResult =
-        if (message.isBlank() || settings.model.isBlank() || AskPlan.target(settings) is AskPlan.Blocked) {
-            CallResult.HttpError("Invalid configuration")
-        } else {
-            val body = ChatProtocol.chatBody(settings.model, "", listOf(ChatTurn(true, message.trim())))
-            C1Transport.chat(settings, body)
+    ): CallResult {
+        val profile = settings.copy(name = AssistantSettings.DEFAULT_NAME)
+        return when (val plan = ConversationHistory().plan(profile, message.trim())) {
+            is AskPlan.Send -> C1Transport.chat(settings, plan.body)
+            else -> CallResult.HttpError("Invalid configuration")
         }
+    }
 
     fun setupFailure() = C1Result(C1Stage.Setup, "Complete the provider and connection settings first.")
 

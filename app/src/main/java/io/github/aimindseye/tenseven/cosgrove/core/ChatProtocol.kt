@@ -21,6 +21,7 @@ sealed interface ChatReply {
 object ChatProtocol {
     /** Only the latest turns go with each request, so a long chat stays quick on a phone. */
     const val MAX_TURNS = 20
+    const val MAX_REQUEST_BYTES = 8192
 
     fun chatBody(
         model: String,

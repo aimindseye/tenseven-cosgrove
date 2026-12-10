@@ -185,8 +185,12 @@ class MainActivity : ComponentActivity() {
         val question = text.trim()
         val handled = question.isEmpty() || state.busy || typedText(question)
         if (handled || phoneCommand(question)) return
-        val turns = state.turns + ChatTurn(fromOwner = true, text = question)
-        when (val plan = AskPlan.chat(state.settings, turns)) {
+        when (val plan = state.aiHistory.plan(state.settings, question)) {
+            null -> {
+                state.draft = question
+                state.error = "Message exceeds the supported size or contains invalid characters."
+            }
+
             is AskPlan.Blocked -> {
                 // No model yet: a spoken "text Anna on WhatsApp running late" still works without one.
                 if (!spokenText(question)) {
@@ -196,25 +200,29 @@ class MainActivity : ComponentActivity() {
             }
 
             is AskPlan.Send -> {
-                state.turns.add(turns.last())
+                state.turns.add(ChatTurn(fromOwner = true, text = question))
                 state.draft = ""
                 state.error = null
                 state.busy = true
                 val selected = state.settings
                 network.execute {
                     val result = C1Transport.chat(selected, plan.body)
-                    runOnUiThread { answered(result) }
+                    runOnUiThread { answered(question, result) }
                 }
             }
         }
     }
 
-    private fun answered(result: CallResult) {
+    private fun answered(
+        question: String,
+        result: CallResult,
+    ) {
         state.busy = false
         val reply = if (result is CallResult.Ok) ChatProtocol.reply(result.body) else null
-        if (reply is ChatReply.Text) {
+        if (reply is ChatReply.Text && reply.text.isNotBlank()) {
             val proposed = Butler.proposed(reply.text)
             if (proposed == null) {
+                state.aiHistory.record(question, reply.text)
                 state.turns.add(ChatTurn(fromOwner = false, text = reply.text))
             } else {
                 prepareSms(proposed)

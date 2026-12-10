@@ -3,6 +3,7 @@ package io.github.aimindseye.tenseven.cosgrove.platform
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.C1Stage
+import io.github.aimindseye.tenseven.cosgrove.core.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -119,7 +120,9 @@ class C1GeneralTransportTest {
         }
         val body = String(chars)
         assertFalse(body.contains("Private name"))
-        assertTrue(body.contains(MESSAGE))
+        val messages = Json.at(Json.parse(body), "messages") as List<*>
+        assertEquals(listOf("system", "user"), messages.map { Json.at(it, "role") })
+        assertEquals(MESSAGE, Json.at(messages, 1, "content"))
     }
 
     private fun readHeaders(reader: BufferedReader): Map<String, String> {
