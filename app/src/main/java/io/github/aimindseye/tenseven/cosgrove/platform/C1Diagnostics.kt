@@ -1,37 +1,21 @@
 package io.github.aimindseye.tenseven.cosgrove.platform
 
-import io.github.aimindseye.tenseven.cosgrove.core.AskPlan
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
+import io.github.aimindseye.tenseven.cosgrove.core.C1Access
 import io.github.aimindseye.tenseven.cosgrove.core.C1Catalog
 import io.github.aimindseye.tenseven.cosgrove.core.C1Connection
-import io.github.aimindseye.tenseven.cosgrove.core.C1Reply
 import io.github.aimindseye.tenseven.cosgrove.core.C1Result
 import io.github.aimindseye.tenseven.cosgrove.core.C1Stage
 import io.github.aimindseye.tenseven.cosgrove.core.ChatProtocol
-import io.github.aimindseye.tenseven.cosgrove.core.ChatReply
-import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
-import io.github.aimindseye.tenseven.cosgrove.core.PilotDiagnostic
 
-/** Diagnostics contain only the fixed test question, never the current conversation or user persona. */
+/** A real catalog lookup, initiated by the owner. No synthetic inference or hidden prompts. */
 object C1Diagnostics {
     fun run(settings: AssistantSettings): C1Result =
-        C1Connection.check(
-            settings.model,
-            settings.provider?.needsKey == true || settings.apiKey.isNotEmpty(),
-            { catalog(C1Transport.models(settings)) },
-            {
-                val plan =
-                    AskPlan.chat(
-                        settings.copy(name = AssistantSettings.DEFAULT_NAME),
-                        listOf(ChatTurn(true, PilotDiagnostic.QUESTION)),
-                    )
-                if (plan is AskPlan.Send) {
-                    reply(C1Transport.chat(settings, plan.body))
-                } else {
-                    C1Reply.Rejected("Choose a valid model and connection.")
-                }
-            },
-        )
+        if (C1Access.allowed(settings)) {
+            C1Connection.check(settings.model, settings.apiKey.isNotEmpty()) { catalog(C1Transport.models(settings)) }
+        } else {
+            C1Result(C1Stage.Setup, message(CallResult.HttpError("Connection configuration not permitted")))
+        }
 
     fun setupFailure() = C1Result(C1Stage.Setup, "Complete the provider and connection settings first.")
 
@@ -41,19 +25,6 @@ object C1Diagnostics {
             is CallResult.HttpError -> C1Catalog.Rejected(message(result), result.message in setOf("401", "403"))
             else -> C1Catalog.Rejected(message(result))
         }
-
-    internal fun reply(result: CallResult): C1Reply {
-        if (result !is CallResult.Ok) {
-            val denied = result is CallResult.HttpError && result.message in setOf("401", "403")
-            return C1Reply.Rejected(message(result), denied)
-        }
-        val reply = ChatProtocol.reply(result.body) as? ChatReply.Text
-        return when {
-            reply == null || reply.text.isBlank() -> C1Reply.Rejected("No valid text response was received.")
-            reply.text == PilotDiagnostic.MARKER -> C1Reply.TransportOnly
-            else -> C1Reply.Text
-        }
-    }
 
     internal fun message(result: CallResult): String =
         when (result) {
@@ -79,8 +50,8 @@ object C1Diagnostics {
                         "Secure connection failed. Check the certificate and device clock."
                     }
 
-                    "Provider or credential not permitted by this build", "Private gateway required" -> {
-                        "This build does not permit the selected provider or credential."
+                    "Connection configuration not permitted" -> {
+                        "Check Local only, server address and API key settings."
                     }
 
                     "Invalid configuration" -> {
@@ -102,7 +73,7 @@ object C1Diagnostics {
             }
 
             is CallResult.Ok -> {
-                "No valid diagnostic result."
+                "No valid connection result."
             }
         }
 }
