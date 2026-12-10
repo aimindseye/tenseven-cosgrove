@@ -6,67 +6,72 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class C1AccessTest {
-    private val bound = "https://fixture.ts.net:8443/v1"
-    private val privateSettings =
+    private val saved =
         AssistantSettings(
             provider = AssistantProvider.Custom,
-            address = bound,
-            apiKey = "p_" + "a".repeat(43),
-            model = "local-chat",
+            address = "https://fixture.ts.net:8443/v1",
+            apiKey = "owner-entered-key",
+            model = "owner-model",
         )
 
     @Test
-    fun privateBuildNeverRoutesToOtherProvidersOrEndpoints() {
-        assertEquals(C1Route.Private, C1Access.route(privateSettings, bound, false))
-        assertEquals(C1Route.Denied, C1Access.route(privateSettings, "", false))
-        assertEquals(
-            C1Route.Denied,
-            C1Access.route(privateSettings.copy(address = "https://other.invalid/v1"), bound, false),
-        )
-        assertEquals(C1Route.Denied, C1Access.route(privateSettings.copy(apiKey = "other"), bound, false))
-        AssistantProvider.entries.filter { it != AssistantProvider.Custom }.forEach {
-            assertEquals(C1Route.Denied, C1Access.route(privateSettings.copy(provider = it), bound, false))
+    fun everyProviderRequiresAnOwnerEnteredAddress() {
+        val empty = AssistantSettings()
+        assertTrue(empty.localOnly)
+        assertEquals(null, empty.provider)
+        assertEquals("", empty.address)
+        assertEquals("", empty.apiKey)
+        assertEquals("", empty.model)
+        AssistantProvider.entries.forEach { provider ->
+            val profile = empty.copy(provider = provider)
+            assertEquals(ApiBase.Problem(SetupProblem.NoAddress), profile.base())
+            assertFalse(C1Access.allowed(profile))
         }
-        assertEquals(C1Route.Denied, C1Access.route(privateSettings, bound, true))
-        assertEquals(C1Route.Denied, C1Access.route(privateSettings, "", true))
     }
 
     @Test
-    fun generalProviderProfilesHaveExplicitRoutes() {
-        AssistantProvider.entries.filter { it.hostedBase != null }.forEach { provider ->
-            val settings = AssistantSettings(provider = provider, apiKey = "fixture-key")
-            assertEquals(C1Route.General, C1Access.route(settings, "", true))
-            assertEquals(C1Route.Denied, C1Access.route(settings.copy(apiKey = ""), "", true))
+    fun localOnlyUsesTheSavedAddressAndRejectsExternalDestinations() {
+        assertTrue(C1Access.allowed(saved))
+        assertTrue(C1Access.allowed(saved.copy(address = "https://another.ts.net:9443/api/v1", apiKey = "other-key")))
+        assertTrue(C1Access.allowed(saved.copy(apiKey = "p_" + "a".repeat(43))))
+        assertFalse(C1Access.allowed(saved.copy(address = "https://outside.invalid/v1")))
+        assertTrue(C1Access.allowed(saved.copy(address = "https://outside.invalid/v1", localOnly = false)))
+        AssistantProvider.entries.filter { !it.onOwnNetwork }.forEach { provider ->
+            val profile = saved.copy(provider = provider, address = "https://fixture.invalid/v1")
+            assertFalse(C1Access.allowed(profile))
+            assertTrue(C1Access.allowed(profile.copy(localOnly = false)))
+            assertFalse(C1Access.allowed(profile.copy(localOnly = false, apiKey = "")))
+            assertFalse(C1Access.allowed(profile.copy(localOnly = false, address = "http://192.168.1.20/v1")))
         }
+    }
+
+    @Test
+    fun unsafeAddressAndCredentialInputsAreRejected() {
+        val malformed =
+            listOf(
+                "",
+                "https://name@fixture.ts.net/v1",
+                "https://fixture.ts.net/v1?q=1",
+                "https://fixture.ts.net/v1#fragment",
+                "https://fixture.ts.net:65536/v1",
+                "http://outside.invalid/v1",
+                "http://192.168.1.20/v1",
+            )
+        malformed.forEach { assertFalse(C1Access.allowed(saved.copy(address = it))) }
+        assertFalse(C1Access.allowed(saved.copy(apiKey = "bad\r\nkey")))
+        assertFalse(C1Access.allowed(saved.copy(apiKey = "a".repeat(2049))))
         val ollama = AssistantSettings(provider = AssistantProvider.Ollama, address = "http://192.168.1.20:11434")
-        assertEquals(C1Route.General, C1Access.route(ollama, "", true))
-        assertEquals(C1Route.Denied, C1Access.route(ollama.copy(apiKey = "fixture-key"), "", true))
-        val custom = AssistantSettings(provider = AssistantProvider.Custom, address = "https://example.invalid/v1")
-        assertEquals(C1Route.General, C1Access.route(custom, "", true))
-        assertEquals(C1Route.General, C1Access.route(custom.copy(apiKey = "fixture-key"), "", true))
-        assertEquals(
-            C1Route.Denied,
-            C1Access.route(custom.copy(address = "http://192.168.1.20/v1", apiKey = "fixture-key"), "", true),
-        )
-        assertEquals(C1Route.Denied, C1Access.route(custom.copy(address = "http://example.invalid/v1"), "", true))
-        assertEquals(C1Route.Denied, C1Access.route(custom.copy(apiKey = "bad\r\nkey"), "", true))
-        assertEquals(C1Route.Denied, C1Access.route(custom.copy(apiKey = "a".repeat(2049)), "", true))
-        assertEquals(
-            C1Route.Denied,
-            C1Access.route(custom.copy(address = "https://example.invalid:65536/v1"), "", true),
-        )
-        assertEquals(C1Route.Denied, C1Access.route(AssistantSettings(), "", true))
+        assertTrue(C1Access.allowed(ollama))
+        assertFalse(C1Access.allowed(ollama.copy(apiKey = "fixture-key")))
+        assertTrue(C1Access.allowed(saved.copy(apiKey = "")))
     }
 
     @Test
-    fun changingDestinationOrCredentialRequiresConversationIsolation() {
-        assertFalse(C1Access.changedConnection(privateSettings, privateSettings.copy(model = "other")))
-        assertTrue(
-            C1Access.changedConnection(privateSettings, privateSettings.copy(provider = AssistantProvider.Gemini)),
-        )
-        assertTrue(
-            C1Access.changedConnection(privateSettings, privateSettings.copy(address = "https://other.invalid/v1")),
-        )
-        assertTrue(C1Access.changedConnection(privateSettings, privateSettings.copy(apiKey = "new")))
+    fun changingDestinationCredentialOrPrivacyRequiresConversationIsolation() {
+        assertFalse(C1Access.changedConnection(saved, saved.copy(model = "other")))
+        assertTrue(C1Access.changedConnection(saved, saved.copy(provider = AssistantProvider.Gemini)))
+        assertTrue(C1Access.changedConnection(saved, saved.copy(address = "https://other.invalid/v1")))
+        assertTrue(C1Access.changedConnection(saved, saved.copy(apiKey = "new")))
+        assertTrue(C1Access.changedConnection(saved, saved.copy(localOnly = false)))
     }
 }
