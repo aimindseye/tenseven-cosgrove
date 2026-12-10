@@ -66,7 +66,7 @@ class SettingsDesignTest {
         compose.onNodeWithTag("r643-endpoint").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("r643-provider").performScrollTo().performClick()
         compose.onNodeWithText("Gemini").performScrollTo().performClick()
-        compose.onNodeWithTag("r643-endpoint").assertDoesNotExist()
+        compose.onNodeWithTag("r643-endpoint").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Unsaved changes").assertExists()
         compose.runOnIdle { assertEquals(AssistantProvider.Custom, state.settings.provider) }
         compose.onNodeWithTag("settings-done").performClick()
