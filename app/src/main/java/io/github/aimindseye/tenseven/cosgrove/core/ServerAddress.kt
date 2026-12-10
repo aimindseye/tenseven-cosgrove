@@ -12,6 +12,7 @@ object ServerAddress {
     const val OLLAMA_PORT = 11434
 
     private const val V1 = "/v1"
+    private const val MAX_PORT = 65535
 
     /**
      * "scheme://host[:port][/path]" without a trailing slash, or null when it is not an address.
@@ -26,7 +27,7 @@ object ServerAddress {
         val uri = if (usable) runCatching { URI(if ("://" in text) text else "http://$text") }.getOrNull() else null
         val scheme = uri?.scheme?.lowercase()
         val host = uri?.host
-        if (uri == null || scheme !in WEB_SCHEMES || host.isNullOrEmpty()) return null
+        if (uri == null || scheme !in WEB_SCHEMES || host.isNullOrEmpty() || !validEndpoint(uri)) return null
         val port = if (uri.port > 0) uri.port else defaultPort
         val path = uri.rawPath.orEmpty().trimEnd('/')
         return buildString {
@@ -35,6 +36,10 @@ object ServerAddress {
             append(path)
         }
     }
+
+    private fun validEndpoint(uri: URI): Boolean =
+        uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
+            (uri.port == -1 || uri.port in 1..MAX_PORT)
 
     /** The Ollama API base for a [normalized] address: exactly one /v1, whether or not it was typed. */
     fun withSingleV1(normalized: String): String = normalized.removeSuffix(V1) + V1
