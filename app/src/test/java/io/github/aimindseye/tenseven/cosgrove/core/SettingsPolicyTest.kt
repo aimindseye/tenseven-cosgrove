@@ -2,7 +2,6 @@ package io.github.aimindseye.tenseven.cosgrove.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,19 +36,22 @@ class SettingsPolicyTest {
 
     @Test fun conditionalFields() {
         AssistantProvider.entries.forEach { provider ->
-            assertEquals(provider.onOwnNetwork, SettingsPolicy.hasAddress(provider))
+            assertTrue(SettingsPolicy.hasAddress(provider))
             assertEquals(provider.needsKey || provider == AssistantProvider.Custom, SettingsPolicy.hasKey(provider))
         }
         assertFalse(SettingsPolicy.hasAddress(null))
         assertFalse(SettingsPolicy.hasKey(null))
     }
 
-    @Test fun soleModelPersistsWithoutChangingKey() {
-        assertEquals(saved.copy(model = "local-chat"), SettingsPolicy.discovered(saved, saved, listOf("local-chat")))
-        assertNull(SettingsPolicy.discovered(saved, saved.copy(address = "other"), listOf("local-chat")))
-        assertNull(SettingsPolicy.discovered(saved, saved, emptyList()))
-        assertNull(SettingsPolicy.discovered(saved, saved, listOf("a", "b")))
-        assertNull(SettingsPolicy.discovered(saved, saved, listOf(" ")))
+    @Test fun changedAddressClearsCredentialAndModelUntilOwnerEntersThem() {
+        assertEquals(saved, SettingsPolicy.withAddress(saved, " ${saved.address} "))
+        val changed = SettingsPolicy.withAddress(saved, "https://another.ts.net/v1")
+        assertEquals("https://another.ts.net/v1", changed.address)
+        assertEquals("", changed.apiKey)
+        assertEquals("", changed.model)
+        assertEquals(saved.provider, changed.provider)
+        assertEquals(saved.localOnly, changed.localOnly)
+        assertEquals("fixture-only", saved.apiKey)
     }
 
     @Test fun normalization() {
@@ -64,13 +66,5 @@ class SettingsPolicyTest {
                 ),
             ),
         )
-    }
-
-    @Test fun onlyPrivatePilotAllowed() {
-        assertTrue(SettingsPolicy.privatePilot(saved))
-        assertFalse(SettingsPolicy.privatePilot(saved.copy(apiKey = "")))
-        assertFalse(SettingsPolicy.privatePilot(saved.copy(address = "https://example.org/v1")))
-        assertFalse(SettingsPolicy.privatePilot(saved.copy(address = "")))
-        assertFalse(SettingsPolicy.privatePilot(saved.copy(provider = AssistantProvider.Ollama)))
     }
 }
