@@ -40,12 +40,17 @@ class SpeechAndPlanTest {
             AskPlan.chat(ollama.copy(address = "http://example.com"), turns),
         )
         assertEquals(AskPlan.Blocked("error_model"), AskPlan.chat(ollama.copy(address = "192.168.1.20"), turns))
-        val groq = AssistantSettings(provider = AssistantProvider.Groq, model = "llama")
+        val groq =
+            AssistantSettings(
+                provider = AssistantProvider.Groq,
+                address = "https://api.example.invalid/v1",
+                model = "llama",
+            )
         assertEquals(AskPlan.Blocked("error_key"), AskPlan.chat(groq, turns))
         val send = AskPlan.chat(ollama.copy(address = "192.168.1.20", model = "llama3.2"), turns) as AskPlan.Send
         assertEquals("http://192.168.1.20:11434/v1", send.base)
         assertTrue(send.body.contains("\"llama3.2\""))
-        assertEquals(AskPlan.Send("https://api.groq.com/openai/v1", ""), AskPlan.target(groq.copy(apiKey = "k")))
+        assertEquals(AskPlan.Send("https://api.example.invalid/v1", ""), AskPlan.target(groq.copy(apiKey = "k")))
     }
 
     @Test

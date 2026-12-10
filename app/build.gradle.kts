@@ -85,6 +85,7 @@ android {
         applicationId = "io.github.aimindseye.tenseven.cosgrove"
         minSdk = 34
         targetSdk = 36
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // tools/build-release.sh passes -Ptenseven.versionName and -Ptenseven.versionCode for a release.
         versionCode = (project.findProperty("tenseven.versionCode") as String?)?.toInt() ?: 1
         versionName = (project.findProperty("tenseven.versionName") as String?) ?: "0.1.0"
@@ -112,6 +113,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            enableAndroidTestCoverage = providers.gradleProperty("tenseven.c1DeviceCoverage").orElse("false").get() == "true"
+        }
         release {
             if (releaseSigned) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
@@ -134,6 +138,7 @@ android {
     }
 
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 
@@ -164,6 +169,10 @@ dependencies {
     implementation(libs.commons.compress)
 
     testImplementation(libs.junit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
 /** The upload certificate registered in the Android Developer Console (the TenSeven key); override with TENSEVEN_CERT_SHA256. */
