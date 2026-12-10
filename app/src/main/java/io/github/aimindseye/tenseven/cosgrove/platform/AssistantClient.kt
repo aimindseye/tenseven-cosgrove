@@ -1,6 +1,5 @@
 package io.github.aimindseye.tenseven.cosgrove.platform
 
-import io.github.aimindseye.tenseven.cosgrove.BuildConfig
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.Proxy
@@ -8,7 +7,7 @@ import java.net.SocketTimeoutException
 import java.net.URI
 import javax.net.ssl.SSLException
 
-/** Only the build-bound private gateway is reachable; an unconfigured release denies requests. */
+/** Bounded HTTP outcomes; never echo credentials or error bodies. */
 sealed interface CallResult {
     data class Ok(
         val body: String,
@@ -23,7 +22,7 @@ sealed interface CallResult {
     data object Timeout : CallResult
 }
 
-internal enum class PrivateRoute(
+internal enum class ApiRoute(
     val path: String,
 ) {
     CHAT("chat/completions"),
@@ -31,61 +30,30 @@ internal enum class PrivateRoute(
 }
 
 object AssistantClient {
-    private const val BASE = BuildConfig.PRIVATE_GATEWAY_BASE
     private const val CONNECT_MS = 8_000
     private const val READ_MS = 120_000
     private const val MAX_REQUEST = 8192
     private const val HTTP_OK = 200
-    private val keyPattern = Regex("p_[A-Za-z0-9_-]{43}")
 
-    fun chat(
-        base: String,
-        apiKey: String,
-        body: String,
-    ): CallResult = call(base, apiKey, body, PrivateRoute.CHAT)
-
-    fun models(
-        base: String,
-        apiKey: String,
-    ): CallResult = call(base, apiKey, null, PrivateRoute.MODELS)
-
-    fun diagnosticModels(
-        base: String,
-        apiKey: String,
-    ): CallResult = models(base, apiKey)
-
-    fun diagnosticChat(
-        base: String,
-        apiKey: String,
-        body: String,
-    ): CallResult = chat(base, apiKey, body)
-
-    internal fun allowed(
-        base: String,
-        apiKey: String,
-    ): Boolean = base.isNotEmpty() && base == BASE && keyPattern.matches(apiKey)
-
-    private fun call(
+    internal fun request(
         base: String,
         apiKey: String,
         body: String?,
-        route: PrivateRoute,
+        route: ApiRoute,
     ): CallResult =
-        admitted(base, apiKey, body) { bytes ->
-            exchange(apiKey, bytes) { privateConnection(route) }
+        admitted(body) { bytes ->
+            exchange(apiKey, bytes) { connection(base, route) }
         }
 
-    // The route is fixed by the public method, never by caller-supplied URL text.
-    internal fun privateConnection(route: PrivateRoute): HttpURLConnection =
-        URI("$BASE/${route.path}").toURL().openConnection(Proxy.NO_PROXY) as HttpURLConnection
+    internal fun connection(
+        base: String,
+        route: ApiRoute,
+    ): HttpURLConnection = URI("$base/${route.path}").toURL().openConnection(Proxy.NO_PROXY) as HttpURLConnection
 
     internal fun admitted(
-        base: String,
-        apiKey: String,
         body: String?,
         send: (ByteArray?) -> CallResult,
     ): CallResult {
-        if (!allowed(base, apiKey)) return CallResult.HttpError("Private gateway required")
         val bytes = body?.toByteArray(Charsets.UTF_8)
         return if (bytes != null && bytes.size !in 1..MAX_REQUEST) {
             CallResult.HttpError("Request too large or empty")
@@ -94,8 +62,7 @@ object AssistantClient {
         }
     }
 
-    // Internal transport seam for deterministic loopback tests. The public API never
-    // accepts a caller-provided connection factory or alternate destination.
+    // The connection is always closed, including on transport failures.
     internal fun exchange(
         apiKey: String,
         bytes: ByteArray?,
