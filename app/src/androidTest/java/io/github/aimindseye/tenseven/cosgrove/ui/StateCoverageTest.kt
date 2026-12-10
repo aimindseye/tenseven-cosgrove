@@ -2,6 +2,8 @@ package io.github.aimindseye.tenseven.cosgrove.ui
 
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
+import io.github.aimindseye.tenseven.cosgrove.core.C1Result
+import io.github.aimindseye.tenseven.cosgrove.core.C1Stage
 import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,26 +16,18 @@ class StateCoverageTest {
     fun catalogInvalidationClearsBothPendingResults() {
         val state = AssistantState()
         val catalog = state.catalogVersion
-        val response = state.responseVersion
         state.testing = true
-        state.responseTesting = true
+        state.connectionChecking = true
         state.models = listOf("fixture")
         state.testStatus = "pending"
-        state.responseStatus = "pending"
+        state.connectionResult = C1Result(C1Stage.Model, "Pending selection")
         state.invalidateCatalog()
         assertEquals(catalog + 1, state.catalogVersion)
-        assertEquals(response + 1, state.responseVersion)
         assertFalse(state.testing)
-        assertFalse(state.responseTesting)
+        assertFalse(state.connectionChecking)
         assertTrue(state.models.isEmpty())
         assertNull(state.testStatus)
-        assertNull(state.responseStatus)
-        state.responseStatus = "next"
-        state.responseTesting = true
-        state.invalidateResponse()
-        assertEquals(response + 2, state.responseVersion)
-        assertNull(state.responseStatus)
-        assertFalse(state.responseTesting)
+        assertNull(state.connectionResult)
         state.turns.add(ChatTurn(true, "fixture"))
         state.error = "fixture"
         state.newChat()
@@ -42,7 +36,7 @@ class StateCoverageTest {
     }
 
     @Test
-    fun defaultActionsHaveNoProviderOrResponseSideEffects() {
+    fun defaultActionsHaveNoProviderOrConnectionSideEffects() {
         val actions =
             object : AssistantActions {
                 override fun send(text: String) = Unit
@@ -66,6 +60,6 @@ class StateCoverageTest {
                 override fun answerSms(answer: SmsAnswer) = Unit
             }
         assertNull(actions.providerSettings(AssistantProvider.Custom))
-        actions.testResponse(AssistantSettings())
+        actions.checkConnection(AssistantSettings())
     }
 }
