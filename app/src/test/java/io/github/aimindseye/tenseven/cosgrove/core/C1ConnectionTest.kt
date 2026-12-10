@@ -67,14 +67,25 @@ class C1ConnectionTest {
     }
 
     @Test
-    fun markerAndFailedResponsesNeverPass() {
-        listOf(C1Reply.TransportOnly, C1Reply.Rejected("Unavailable")).forEach { reply ->
+    fun failedResponsesNeverPass() {
+        listOf(C1Reply.Rejected("Unavailable")).forEach { reply ->
             val result = C1Connection.check("m", true, { C1Catalog.Available(listOf("m")) }, { reply })
             assertEquals(C1Stage.Response, result.stage)
             assertEquals(C1Status.Passed, result.status(C1Stage.Model))
             assertEquals(C1Status.Failed, result.status(C1Stage.Response))
             assertFalse(result.ready)
         }
+    }
+
+    @Test
+    fun catalogOnlyNeverClaimsResponseOrAuthenticationPassed() {
+        val result = C1Connection.check("m", true, { C1Catalog.Available(listOf("m")) })
+        assertEquals(C1Stage.CatalogReady, result.stage)
+        assertEquals(C1Status.Passed, result.status(C1Stage.Connection))
+        assertEquals(C1Status.Passed, result.status(C1Stage.Model))
+        assertEquals(C1Status.NotTested, result.status(C1Stage.Authentication))
+        assertEquals(C1Status.NotTested, result.status(C1Stage.Response))
+        assertFalse(result.ready)
     }
 
     @Test

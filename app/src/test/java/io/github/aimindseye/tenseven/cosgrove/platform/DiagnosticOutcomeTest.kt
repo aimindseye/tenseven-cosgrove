@@ -1,7 +1,6 @@
 package io.github.aimindseye.tenseven.cosgrove.platform
 
 import io.github.aimindseye.tenseven.cosgrove.core.Json
-import io.github.aimindseye.tenseven.cosgrove.core.PilotDiagnostic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,7 +21,7 @@ class DiagnosticOutcomeTest {
                     ),
                 ),
             )
-        assertEquals(PilotDiagnostic.MARKER, DiagnosticOutcome.message(response(PilotDiagnostic.MARKER)))
+        assertEquals("Text response received from your configured server.", DiagnosticOutcome.message(response(secret)))
         assertTrue(DiagnosticOutcome.message(response("")).contains("empty"))
         assertTrue(DiagnosticOutcome.message(CallResult.Ok("{")).contains("invalid"))
         assertFalse(DiagnosticOutcome.message(response(secret)).contains(secret))

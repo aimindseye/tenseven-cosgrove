@@ -9,19 +9,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import io.github.aimindseye.tenseven.cosgrove.BuildConfig
 import io.github.aimindseye.tenseven.cosgrove.MainActivity
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantText.t
 import io.github.aimindseye.tenseven.cosgrove.platform.AssistantStore
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Real activity on a fresh private debug emulator. All requests must fail before networking. */
+/** Real activity on a fresh emulator. Local-only policy must reject the public fixture before networking. */
 class C1ActivityCoverageTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -34,7 +32,6 @@ class C1ActivityCoverageTest {
         )
 
     private fun load(settings: AssistantSettings) {
-        assertFalse(BuildConfig.GENERAL_PROVIDERS)
         compose.activityRule.scenario.onActivity { activity ->
             assertTrue(AssistantStore(activity).save(settings))
         }
@@ -71,7 +68,7 @@ class C1ActivityCoverageTest {
         load(profile)
         menu()
         compose.onNodeWithTag("c1-save-test").performClick()
-        awaitText("This build does not permit the selected provider or credential.")
+        awaitText("Check the local-only policy, server address and API key.")
         compose.onNodeWithText("AI is ready").assertDoesNotExist()
         compose.onNodeWithTag("r643-overview").performScrollTo().performClick()
         compose.onNodeWithTag("c1-last-result").performScrollTo().assertExists()
@@ -92,14 +89,14 @@ class C1ActivityCoverageTest {
         val question = "Explain a synthetic rectangle."
         compose.onNode(hasSetTextAction()).performTextReplacement(question)
         compose.onNodeWithText(t("send")).performClick()
-        awaitText("Private gateway required")
+        awaitText("Connection policy denied")
         compose.onNodeWithText(question).assertExists()
         menu()
         compose.onNodeWithTag("r643-endpoint").performScrollTo().performTextReplacement("https://next.invalid/v1")
         compose.onNodeWithTag("r643-save").performClick()
         compose.onNodeWithTag("settings-done").performClick()
         compose.onNodeWithText(question).assertDoesNotExist()
-        compose.onNodeWithText("Private gateway required", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Connection policy denied", substring = true).assertDoesNotExist()
     }
 
     private companion object {

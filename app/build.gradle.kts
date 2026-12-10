@@ -77,25 +77,12 @@ tasks.named("preBuild") { dependsOn(unpackSherpaOnnx) }
 val releaseSigned =
     releaseStoreFile != null && releaseStorePassword != null && releaseKeyAlias != null && releaseKeyPassword != null
 
-// Owner-local release binding. Never put the owner's endpoint in tracked source.
-val privateGatewayBase = providers.gradleProperty("tenseven.privateGatewayBase").orElse("").get()
-val privateGatewayPattern = Regex("https://[a-z0-9-]+[.][a-z0-9-]+[.]ts[.]net:8443/v1")
-check(privateGatewayBase.isEmpty() || privateGatewayPattern.matches(privateGatewayBase)) {
-    "Invalid private gateway release endpoint"
-}
-
-// Explicit general-provider build; a bound private APK cannot enable general networking.
-val generalProviders = providers.gradleProperty("tenseven.generalProviders").orElse("false").get()
-check(generalProviders in setOf("true", "false")) { "Invalid general-provider build flag" }
-check(generalProviders == "false" || privateGatewayBase.isEmpty()) { "Private and general builds are mutually exclusive" }
-
 android {
     namespace = "io.github.aimindseye.tenseven.cosgrove"
     compileSdk = 36
 
     defaultConfig {
         applicationId = "io.github.aimindseye.tenseven.cosgrove"
-        buildConfigField("boolean", "GENERAL_PROVIDERS", generalProviders)
         minSdk = 34
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -128,11 +115,8 @@ android {
     buildTypes {
         debug {
             enableAndroidTestCoverage = providers.gradleProperty("tenseven.c1DeviceCoverage").orElse("false").get() == "true"
-            val debugBase = if (generalProviders == "true") "" else "https://private-gateway.invalid:8443/v1"
-            buildConfigField("String", "PRIVATE_GATEWAY_BASE", "\"$debugBase\"")
         }
         release {
-            buildConfigField("String", "PRIVATE_GATEWAY_BASE", "\"$privateGatewayBase\"")
             if (releaseSigned) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true

@@ -7,20 +7,18 @@ package io.github.aimindseye.tenseven.cosgrove.core
  * owner chooses.
  */
 enum class AssistantProvider(
-    /** The API base for a hosted provider; null when the owner gives the address. */
-    val hostedBase: String?,
+    /** Whether this provider can be configured on a private network. */
+    val onOwnNetwork: Boolean,
     val needsKey: Boolean,
     /** The provider's name, as it is shown and as the privacy line names it. */
     val company: String,
 ) {
-    Ollama(null, false, "Ollama"),
-    OpenRouter("https://openrouter.ai/api/v1", true, "OpenRouter"),
-    Groq("https://api.groq.com/openai/v1", true, "Groq"),
-    Gemini("https://generativelanguage.googleapis.com/v1beta/openai", true, "Google"),
-    Custom(null, false, ""),
+    Ollama(true, false, "Ollama"),
+    OpenRouter(false, true, "OpenRouter"),
+    Groq(false, true, "Groq"),
+    Gemini(false, true, "Google"),
+    Custom(true, false, ""),
     ;
-
-    val onOwnNetwork: Boolean get() = hostedBase == null
 
     companion object {
         fun byName(name: String?): AssistantProvider? = entries.firstOrNull { it.name == name }
@@ -41,6 +39,7 @@ data class AssistantSettings(
     val messagingApp: String = MessagingApps.MESSAGES.id,
     /** With Messages, while Cosgrove is the assistant, Send sends at once; off, texts always open in Messages. */
     val sendAutomatically: Boolean = true,
+    val localOnly: Boolean = true,
 ) {
     /**
      * The API base the requests go to, or why there is none yet. Ollama gets exactly one /v1; a
@@ -49,10 +48,9 @@ data class AssistantSettings(
     fun base(): ApiBase {
         val chosen = provider
         val port = if (chosen == AssistantProvider.Ollama) ServerAddress.OLLAMA_PORT else null
-        val normalized = if (chosen?.onOwnNetwork == true) ServerAddress.normalize(address, port) else null
+        val normalized = ServerAddress.normalize(address, port)
         return when {
             chosen == null -> ApiBase.Problem(SetupProblem.NoProvider)
-            chosen.hostedBase != null -> ApiBase.Ready(chosen.hostedBase)
             normalized == null -> ApiBase.Problem(SetupProblem.NoAddress)
             !ServerAddress.allowed(normalized) -> ApiBase.Problem(SetupProblem.PlainHttpOutside)
             chosen == AssistantProvider.Ollama -> ApiBase.Ready(ServerAddress.withSingleV1(normalized))

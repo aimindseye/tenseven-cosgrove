@@ -28,6 +28,7 @@ class AssistantStore(
             speechModel = SpeechModels.byId(preferences.getString(KEY_SPEECH_MODEL, null)).id,
             messagingApp = MessagingApps.byId(preferences.getString(KEY_MESSAGING_APP, null)).id,
             sendAutomatically = preferences.getBoolean(KEY_SEND_AUTOMATICALLY, true),
+            localOnly = preferences.getBoolean(KEY_LOCAL_ONLY, true),
         )
 
     /** Existing active preferences remain the compatibility source; retain other providers separately. */
@@ -74,6 +75,7 @@ class AssistantStore(
             .putString(KEY_SPEECH_MODEL, settings.speechModel)
             .putString(KEY_MESSAGING_APP, settings.messagingApp)
             .putBoolean(KEY_SEND_AUTOMATICALLY, settings.sendAutomatically)
+            .putBoolean(KEY_LOCAL_ONLY, settings.localOnly)
             .commit()
     }
 
@@ -88,5 +90,6 @@ class AssistantStore(
         const val KEY_SPEECH_MODEL = "speech_model"
         const val KEY_MESSAGING_APP = "messaging_app"
         const val KEY_SEND_AUTOMATICALLY = "send_automatically"
+        const val KEY_LOCAL_ONLY = "local_only"
     }
 }

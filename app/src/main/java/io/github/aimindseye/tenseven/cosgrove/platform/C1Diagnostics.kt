@@ -10,28 +10,32 @@ import io.github.aimindseye.tenseven.cosgrove.core.C1Stage
 import io.github.aimindseye.tenseven.cosgrove.core.ChatProtocol
 import io.github.aimindseye.tenseven.cosgrove.core.ChatReply
 import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
-import io.github.aimindseye.tenseven.cosgrove.core.PilotDiagnostic
 
-/** Diagnostics contain only the fixed test question, never the current conversation or user persona. */
+/** Discovery sends no prompt. A response test sends only text explicitly entered by the owner. */
 object C1Diagnostics {
-    fun run(settings: AssistantSettings): C1Result =
+    fun run(
+        settings: AssistantSettings,
+        message: String = "",
+    ): C1Result =
         C1Connection.check(
             settings.model,
             settings.provider?.needsKey == true || settings.apiKey.isNotEmpty(),
             { catalog(C1Transport.models(settings)) },
-            {
-                val plan =
-                    AskPlan.chat(
-                        settings.copy(name = AssistantSettings.DEFAULT_NAME),
-                        listOf(ChatTurn(true, PilotDiagnostic.QUESTION)),
-                    )
-                if (plan is AskPlan.Send) {
-                    reply(C1Transport.chat(settings, plan.body))
-                } else {
-                    C1Reply.Rejected("Choose a valid model and connection.")
-                }
+            message.trim().takeIf { it.isNotEmpty() }?.let { text ->
+                { reply(response(settings, text)) }
             },
         )
+
+    fun response(
+        settings: AssistantSettings,
+        message: String,
+    ): CallResult =
+        if (message.isBlank() || settings.model.isBlank() || AskPlan.target(settings) is AskPlan.Blocked) {
+            CallResult.HttpError("Invalid configuration")
+        } else {
+            val body = ChatProtocol.chatBody(settings.model, "", listOf(ChatTurn(true, message.trim())))
+            C1Transport.chat(settings, body)
+        }
 
     fun setupFailure() = C1Result(C1Stage.Setup, "Complete the provider and connection settings first.")
 
@@ -50,7 +54,6 @@ object C1Diagnostics {
         val reply = ChatProtocol.reply(result.body) as? ChatReply.Text
         return when {
             reply == null || reply.text.isBlank() -> C1Reply.Rejected("No valid text response was received.")
-            reply.text == PilotDiagnostic.MARKER -> C1Reply.TransportOnly
             else -> C1Reply.Text
         }
     }
@@ -79,8 +82,8 @@ object C1Diagnostics {
                         "Secure connection failed. Check the certificate and device clock."
                     }
 
-                    "Provider or credential not permitted by this build", "Private gateway required" -> {
-                        "This build does not permit the selected provider or credential."
+                    "Connection policy denied", "Local network required" -> {
+                        "Check the local-only policy, server address and API key."
                     }
 
                     "Invalid configuration" -> {

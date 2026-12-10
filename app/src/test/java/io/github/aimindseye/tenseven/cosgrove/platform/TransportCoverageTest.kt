@@ -1,5 +1,7 @@
 package io.github.aimindseye.tenseven.cosgrove.platform
 
+import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
+import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,31 +17,22 @@ import javax.net.ssl.SSLException
 
 class TransportCoverageTest {
     @Test
-    fun admissionCoversGetPostAndUtf8ByteLimit() {
-        val key = "p_" + "a".repeat(KEY_LENGTH)
-        var sends = 0
-        val send: (ByteArray?) -> CallResult = { bytes ->
-            sends++
-            CallResult.Ok(bytes?.toString(Charsets.UTF_8) ?: "GET")
-        }
-        assertEquals(CallResult.Ok("GET"), AssistantClient.admitted(BASE, key, null, send))
-        assertEquals(CallResult.Ok("{}"), AssistantClient.admitted(BASE, key, "{}", send))
-        val boundary = "é".repeat(MAX_BYTES / 2)
-        assertEquals(CallResult.Ok(boundary), AssistantClient.admitted(BASE, key, boundary, send))
+    fun requestLimitsApplyBeforeNetworking() {
+        val settings = AssistantSettings(provider = AssistantProvider.Custom, address = BASE, apiKey = "fixture")
         val invalid = CallResult.HttpError("Request too large or empty")
-        assertEquals(invalid, AssistantClient.admitted(BASE, key, boundary + "é", send))
-        assertEquals(invalid, AssistantClient.admitted(BASE, key, "", send))
-        val denied = CallResult.HttpError("Private gateway required")
-        assertEquals(denied, AssistantClient.admitted("https://example.invalid/v1", key, null, send))
-        assertEquals(denied, AssistantClient.admitted(BASE, "invalid", null, send))
-        assertEquals(EXPECTED_SENDS, sends)
+        assertEquals(invalid, C1Transport.chat(settings, ""))
+        assertEquals(invalid, C1Transport.chat(settings, "é".repeat(MAX_BYTES / 2 + 1)))
+        assertEquals(
+            CallResult.HttpError("Connection policy denied"),
+            C1Transport.models(settings.copy(address = "https://example.invalid/v1")),
+        )
     }
 
     @Test
     fun fixedRoutesConstructHttpsConnectionsWithoutSendingRequests() {
-        val routes = listOf(PrivateRoute.CHAT to "chat/completions", PrivateRoute.MODELS to "models")
+        val routes = listOf(ApiRoute.CHAT to "chat/completions", ApiRoute.MODELS to "models")
         for ((route, path) in routes) {
-            val connection = AssistantClient.privateConnection(route)
+            val connection = C1Transport.connection(URI(BASE), route)
             try {
                 assertTrue(connection is HttpsURLConnection)
                 assertEquals("$BASE/$path", connection.url.toExternalForm())
@@ -124,10 +117,8 @@ class TransportCoverageTest {
     }
 
     private companion object {
-        const val BASE = "https://private-gateway.invalid:8443/v1"
-        const val KEY_LENGTH = 43
+        const val BASE = "https://fixture.ts.net:8443/v1"
         const val MAX_BYTES = 8192
-        const val EXPECTED_SENDS = 3
         const val CONNECT_MS = 8_000
         const val READ_MS = 120_000
         const val HTTP_OK = 200

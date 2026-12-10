@@ -3,7 +3,6 @@ package io.github.aimindseye.tenseven.cosgrove.platform
 import io.github.aimindseye.tenseven.cosgrove.core.C1Catalog
 import io.github.aimindseye.tenseven.cosgrove.core.C1Reply
 import io.github.aimindseye.tenseven.cosgrove.core.C1Stage
-import io.github.aimindseye.tenseven.cosgrove.core.PilotDiagnostic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,7 +20,6 @@ class C1DiagnosticsTest {
 
         fun body(text: String) = CallResult.Ok("""{"choices":[{"message":{"content":"$text"}}]}""")
         assertEquals(C1Reply.Text, C1Diagnostics.reply(body("Fixture response")))
-        assertEquals(C1Reply.TransportOnly, C1Diagnostics.reply(body(PilotDiagnostic.MARKER)))
         assertTrue(C1Diagnostics.reply(body("")) is C1Reply.Rejected)
         assertTrue(C1Diagnostics.reply(CallResult.Ok("{}")) is C1Reply.Rejected)
         assertTrue(C1Diagnostics.reply(CallResult.Unreachable) is C1Reply.Rejected)
@@ -49,13 +47,13 @@ class C1DiagnosticsTest {
                 "403",
                 "429",
                 "TLS verification failed",
-                "Private gateway required",
+                "Connection policy denied",
                 "Invalid configuration",
                 "404",
                 "Response too large",
                 "Incomplete response",
                 "untrusted-content",
-                "Provider or credential not permitted by this build",
+                "Local network required",
             )
         codes.forEach { code ->
             val message = C1Diagnostics.message(CallResult.HttpError(code))

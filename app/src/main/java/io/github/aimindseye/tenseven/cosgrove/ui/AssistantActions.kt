@@ -9,11 +9,11 @@ interface AssistantActions {
 
     fun test(settings: AssistantSettings)
 
-    val checkConnection: (AssistantSettings) -> Unit
-        get() = {}
+    val checkConnection: (AssistantSettings, String) -> Unit
+        get() = { _, _ -> }
 
-    val testResponse: (AssistantSettings) -> Unit
-        get() = {}
+    val testResponse: (AssistantSettings, String) -> Unit
+        get() = { _, _ -> }
 
     val providerSettings: (AssistantProvider) -> AssistantSettings?
         get() = { null }

@@ -23,13 +23,11 @@ import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
 import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
 import io.github.aimindseye.tenseven.cosgrove.core.PhoneCommand
 import io.github.aimindseye.tenseven.cosgrove.core.PhoneCommands
-import io.github.aimindseye.tenseven.cosgrove.core.PilotDiagnostic
 import io.github.aimindseye.tenseven.cosgrove.core.Speech
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechEngine
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechModels
 import io.github.aimindseye.tenseven.cosgrove.core.Talk
 import io.github.aimindseye.tenseven.cosgrove.core.TextRoute
-import io.github.aimindseye.tenseven.cosgrove.platform.AssistantClient
 import io.github.aimindseye.tenseven.cosgrove.platform.AssistantStore
 import io.github.aimindseye.tenseven.cosgrove.platform.C1Diagnostics
 import io.github.aimindseye.tenseven.cosgrove.platform.C1Transport
@@ -379,24 +377,16 @@ class MainActivity : ComponentActivity() {
             }
     }
 
-    private fun testResponse(settings: AssistantSettings) {
-        if (testingBlocked(settings)) return
-        val plan =
-            AskPlan.chat(
-                settings.copy(name = AssistantSettings.DEFAULT_NAME),
-                listOf(ChatTurn(true, PilotDiagnostic.QUESTION)),
-            )
-        if (settings.provider != AssistantProvider.Custom || plan !is AskPlan.Send ||
-            !PilotDiagnostic.allowed(plan.base, settings.apiKey)
-        ) {
-            state.responseStatus = "Select a saved private Tailscale HTTPS gateway and model."
-            return
-        }
+    private fun testResponse(
+        settings: AssistantSettings,
+        message: String,
+    ) {
+        if (testingBlocked(settings) || message.isBlank()) return
         val version = state.responseVersion
         state.responseTesting = true
-        state.responseStatus = "Testing synthetic text…"
+        state.responseStatus = "Testing your message…"
         network.execute {
-            val result = AssistantClient.diagnosticChat(plan.base, settings.apiKey, plan.body)
+            val result = C1Diagnostics.response(settings, message)
             runOnUiThread {
                 if (state.responseVersion == version) {
                     state.responseTesting = false
@@ -406,7 +396,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun checkConnection(settings: AssistantSettings) {
+    private fun checkConnection(
+        settings: AssistantSettings,
+        message: String,
+    ) {
         if (testingBlocked(settings) || state.busy) return
         state.invalidateCatalog()
         val version = state.catalogVersion
@@ -416,7 +409,7 @@ class MainActivity : ComponentActivity() {
         }
         state.connectionChecking = true
         network.execute {
-            val result = C1Diagnostics.run(settings)
+            val result = C1Diagnostics.run(settings, message)
             runOnUiThread {
                 if (state.catalogVersion == version) {
                     state.connectionChecking = false
@@ -554,9 +547,9 @@ class MainActivity : ComponentActivity() {
 
         override fun test(settings: AssistantSettings) = this@MainActivity.test(settings)
 
-        override val checkConnection: (AssistantSettings) -> Unit = this@MainActivity::checkConnection
+        override val checkConnection: (AssistantSettings, String) -> Unit = this@MainActivity::checkConnection
 
-        override val testResponse: (AssistantSettings) -> Unit = this@MainActivity::testResponse
+        override val testResponse: (AssistantSettings, String) -> Unit = this@MainActivity::testResponse
 
         override val providerSettings: (AssistantProvider) -> AssistantSettings? = { store.loadProvider(it) }
 

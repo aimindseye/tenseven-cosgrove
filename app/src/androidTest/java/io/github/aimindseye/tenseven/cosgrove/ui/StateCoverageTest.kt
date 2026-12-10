@@ -66,6 +66,6 @@ class StateCoverageTest {
                 override fun answerSms(answer: SmsAnswer) = Unit
             }
         assertNull(actions.providerSettings(AssistantProvider.Custom))
-        actions.testResponse(AssistantSettings())
+        actions.testResponse(AssistantSettings(), "Fixture")
     }
 }

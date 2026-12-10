@@ -2,7 +2,6 @@ package io.github.aimindseye.tenseven.cosgrove.platform
 
 import io.github.aimindseye.tenseven.cosgrove.core.ChatProtocol
 import io.github.aimindseye.tenseven.cosgrove.core.ChatReply
-import io.github.aimindseye.tenseven.cosgrove.core.PilotDiagnostic
 
 /** Never display an untrusted response body or a credential in diagnostic UI. */
 object DiagnosticOutcome {
@@ -12,8 +11,8 @@ object DiagnosticOutcome {
         when (result) {
             is CallResult.Ok -> response(result.body)
             is CallResult.HttpError -> http(result.message)
-            CallResult.Timeout -> "AI response timed out. Check gateway availability."
-            CallResult.Unreachable -> "AI response transport failed. Check Tailscale and gateway availability."
+            CallResult.Timeout -> "AI response timed out. Check server availability."
+            CallResult.Unreachable -> "AI response transport failed. Check your network and server availability."
         }
 
     private fun response(body: String): String {
@@ -21,7 +20,7 @@ object DiagnosticOutcome {
         return when {
             reply == null -> "HTTP 200: invalid AI response format."
             reply.text.isBlank() -> "HTTP 200: empty AI response."
-            else -> PilotDiagnostic.result(reply.text)
+            else -> "Text response received from your configured server."
         }
     }
 
@@ -32,15 +31,23 @@ object DiagnosticOutcome {
             }
 
             "400", "404", "422" -> {
-                "HTTP $message: gateway request or model rejected."
+                "HTTP $message: server request or model rejected."
             }
 
             "429" -> {
-                "HTTP 429: gateway request limit reached."
+                "HTTP 429: server request limit reached."
+            }
+
+            "Invalid configuration" -> {
+                "Complete the connection settings and choose a model."
+            }
+
+            "Connection policy denied", "Local network required" -> {
+                "Check the local-only policy, server address and API key."
             }
 
             "TLS verification failed" -> {
-                "TLS verification failed. Check gateway certificate and clock."
+                "TLS verification failed. Check server certificate and clock."
             }
 
             "Response too large" -> {
@@ -53,7 +60,7 @@ object DiagnosticOutcome {
 
             else -> {
                 if (statusCode.matches(message)) {
-                    "HTTP $message: gateway response rejected."
+                    "HTTP $message: server response rejected."
                 } else {
                     "AI response transport failed."
                 }

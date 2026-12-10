@@ -32,7 +32,9 @@ object ChatProtocol {
                 "model" to model,
                 "stream" to false,
                 "messages" to
-                    listOf(mapOf("role" to "system", "content" to system)) +
+                    listOfNotNull(
+                        system.takeIf { it.isNotBlank() }?.let { mapOf("role" to "system", "content" to it) },
+                    ) +
                     turns.takeLast(MAX_TURNS).map { turn ->
                         mapOf("role" to if (turn.fromOwner) "user" else "assistant", "content" to turn.text)
                     },

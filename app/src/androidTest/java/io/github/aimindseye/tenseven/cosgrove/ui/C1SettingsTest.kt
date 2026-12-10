@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
@@ -42,6 +43,7 @@ class C1SettingsTest {
             address = if (provider == AssistantProvider.Ollama) "http://192.0.2.1:11434" else "https://fixture.invalid/v1",
             apiKey = if (provider == AssistantProvider.Ollama || provider == null) "" else "fixture-not-a-secret",
             model = if (provider == null) "" else "fixture-model",
+            localOnly = provider?.onOwnNetwork != false,
         )
 
     private class Actions(
@@ -61,7 +63,7 @@ class C1SettingsTest {
             if (!reject) state.settings = settings
         }
 
-        override val checkConnection: (AssistantSettings) -> Unit = { settings ->
+        override val checkConnection: (AssistantSettings, String) -> Unit = { settings, message ->
             checks++
             assertEquals(state.settings, settings)
             if (defer) {
@@ -69,8 +71,8 @@ class C1SettingsTest {
             } else {
                 val result =
                     outcome ?: C1Result(
-                        C1Stage.Ready,
-                        "Synthetic fixture complete",
+                        if (message.isBlank()) C1Stage.CatalogReady else C1Stage.Ready,
+                        "Fixture result",
                         listOf(settings.model),
                         true,
                         true,
@@ -108,8 +110,15 @@ class C1SettingsTest {
         compose.runOnIdle { actions.reject = false }
         compose.onNodeWithTag("c1-save-test").performClick()
         compose.onNodeWithTag("c1-result").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("AI is ready").assertExists()
+        compose.onNodeWithText("Model available").assertExists()
+        compose.onNodeWithTag("c1-stage-Response").assertExists()
         compose.runOnIdle { assertEquals(1, actions.checks) }
+        compose.onNodeWithTag("manual-response").performScrollTo().performClick()
+        compose.onNodeWithTag("response-send").assertIsNotEnabled()
+        compose.onNodeWithTag("response-message").performTextReplacement("Manual fixture message")
+        compose.onNodeWithTag("response-send").performClick()
+        compose.onNodeWithText("AI is ready").assertExists()
+        compose.runOnIdle { assertEquals(2, actions.checks) }
     }
 
     @Test

@@ -22,13 +22,13 @@ class ActivityCoverageTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun realActivityBlocksUnapprovedGatewayInBothDiagnostics() {
+    fun realActivityBlocksPublicEndpointInLocalOnlyMode() {
         compose.activityRule.scenario.onActivity { activity ->
             assertTrue(
                 AssistantStore(activity).save(
                     AssistantSettings(
                         provider = AssistantProvider.Custom,
-                        address = "https://fixture.ts.net:8443/v1",
+                        address = "https://fixture.invalid/v1",
                         apiKey = "fixture-only",
                         model = "local-chat",
                     ),
@@ -46,11 +46,13 @@ class ActivityCoverageTest {
             assertEquals("fixture-model", AssistantStore(activity).load().model)
         }
         compose.onNodeWithTag("catalog-test").performScrollTo().performClick()
-        awaitText("Private gateway required")
+        awaitText("Connection policy denied")
         compose.onNodeWithTag("r643-overview").performScrollTo().performClick()
         compose.onNodeWithTag("r643-diagnostics").performScrollTo().performClick()
         compose.onNodeWithTag("r641-test-response").performScrollTo().performClick()
-        awaitText("AI response transport failed.")
+        compose.onNodeWithTag("response-message").performTextReplacement("Manual fixture message")
+        compose.onNodeWithTag("response-send").performClick()
+        awaitText("Check the local-only policy, server address and API key.")
         compose.onNodeWithTag("settings-done").performClick()
     }
 

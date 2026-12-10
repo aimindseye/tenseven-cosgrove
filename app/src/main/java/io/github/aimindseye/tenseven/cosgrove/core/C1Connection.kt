@@ -1,7 +1,7 @@
 package io.github.aimindseye.tenseven.cosgrove.core
 
-/** One catalog request, then at most one synthetic inference. Never retry or fall back. */
-enum class C1Stage { Setup, Connection, Authentication, Model, Response, Ready }
+/** One catalog request, then at most one explicitly requested response. Never retry or fall back. */
+enum class C1Stage { Setup, Connection, Authentication, Model, CatalogReady, Response, Ready }
 
 enum class C1Status { NotTested, Passed, Failed, NotRequired, NeedsSelection }
 
@@ -72,8 +72,6 @@ sealed interface C1Catalog {
 sealed interface C1Reply {
     data object Text : C1Reply
 
-    data object TransportOnly : C1Reply
-
     data class Rejected(
         val detail: String,
         val authentication: Boolean = false,
@@ -85,7 +83,7 @@ object C1Connection {
         selected: String,
         authenticationRequired: Boolean,
         catalog: () -> C1Catalog,
-        response: () -> C1Reply,
+        response: (() -> C1Reply)? = null,
     ): C1Result =
         when (val discovered = catalog()) {
             is C1Catalog.Rejected -> {
@@ -105,11 +103,22 @@ object C1Connection {
         selected: String,
         authenticationRequired: Boolean,
         discovered: List<String>,
-        response: () -> C1Reply,
+        response: (() -> C1Reply)?,
     ): C1Result {
         val models = discovered.filter { it.isNotBlank() }.distinct()
         return if (selected.isNotBlank() && selected in models) {
-            responseResult(response(), models, authenticationRequired)
+            if (response == null) {
+                C1Result(
+                    C1Stage.CatalogReady,
+                    "Model available. Enter a message to test the AI response.",
+                    models,
+                    true,
+                    true,
+                    authenticationRequired,
+                )
+            } else {
+                responseResult(response(), models, authenticationRequired)
+            }
         } else {
             val detail =
                 when {
@@ -128,8 +137,7 @@ object C1Connection {
     ): C1Result {
         val detail =
             when (reply) {
-                C1Reply.Text -> "AI response received. Your configuration is ready."
-                C1Reply.TransportOnly -> "Connection works, but a real model response was not verified."
+                C1Reply.Text -> "Text response received from your configured server."
                 is C1Reply.Rejected -> reply.detail
             }
         return C1Result(

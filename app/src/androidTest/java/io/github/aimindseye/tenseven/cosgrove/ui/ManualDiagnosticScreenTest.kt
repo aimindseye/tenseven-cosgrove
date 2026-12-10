@@ -2,22 +2,23 @@ package io.github.aimindseye.tenseven.cosgrove.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
-import io.github.aimindseye.tenseven.cosgrove.core.PilotDiagnostic
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-class PilotDiagnosticScreenTest {
+class ManualDiagnosticScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun catalogAndResponseWithoutTyping() {
+    @Test fun catalogAndResponseRequireExplicitSelectionAndMessage() {
         val state = AssistantState()
         state.settings =
             AssistantSettings(provider = AssistantProvider.Custom, address = "https://fixture.ts.net:8443/v1", apiKey = "fixture-only")
@@ -31,9 +32,10 @@ class PilotDiagnosticScreenTest {
                     state.testStatus = "Fixture catalog"
                 }
 
-                override val testResponse: (AssistantSettings) -> Unit = { settings ->
-                    submitted = settings.model
-                    state.responseStatus = PilotDiagnostic.MARKER
+                override val testResponse: (AssistantSettings, String) -> Unit = { settings, message ->
+                    assertEquals("local-chat", settings.model)
+                    submitted = message
+                    state.responseStatus = "Fixture response received"
                 }
 
                 override fun save(settings: AssistantSettings) {
@@ -65,8 +67,11 @@ class PilotDiagnosticScreenTest {
         compose.onNodeWithTag("r643-overview").performScrollTo().performClick()
         compose.onNodeWithTag("r643-diagnostics").performScrollTo().performClick()
         compose.onNodeWithTag("r641-test-response").performScrollTo().performClick()
+        compose.onNodeWithTag("response-send").assertIsNotEnabled()
+        compose.onNodeWithTag("response-message").performTextReplacement("My explicit fixture message")
+        compose.onNodeWithTag("response-send").performClick()
         compose.onNodeWithTag("r641-response-result").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(PilotDiagnostic.MARKER).assertExists()
-        compose.runOnIdle { assertEquals("local-chat", submitted) }
+        compose.onNodeWithText("Fixture response received").assertExists()
+        compose.runOnIdle { assertEquals("My explicit fixture message", submitted) }
     }
 }

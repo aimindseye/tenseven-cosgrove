@@ -1,67 +1,71 @@
 package io.github.aimindseye.tenseven.cosgrove.platform
 
-import io.github.aimindseye.tenseven.cosgrove.BuildConfig
 import io.github.aimindseye.tenseven.cosgrove.core.ApiBase
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.C1Access
-import io.github.aimindseye.tenseven.cosgrove.core.C1Route
+import io.github.aimindseye.tenseven.cosgrove.core.ServerAddress
 import java.net.HttpURLConnection
+import java.net.InetAddress
 import java.net.Proxy
 import java.net.URI
 
-/** Private transport remains the original build-bound implementation; no provider fallback. */
+/** Use only the explicitly saved destination; never follow redirects or switch providers. */
 object C1Transport {
     private const val MAX_REQUEST = 8192
 
-    fun models(settings: AssistantSettings): CallResult = call(settings, PrivateRoute.MODELS, null)
+    fun models(settings: AssistantSettings): CallResult = call(settings, ApiRoute.MODELS, null)
 
     fun chat(
         settings: AssistantSettings,
         body: String,
-    ): CallResult = call(settings, PrivateRoute.CHAT, body)
+    ): CallResult = call(settings, ApiRoute.CHAT, body)
 
     private fun call(
         settings: AssistantSettings,
-        route: PrivateRoute,
+        route: ApiRoute,
         body: String?,
     ): CallResult {
         val base = (settings.base() as? ApiBase.Ready)?.url ?: return CallResult.HttpError("Invalid configuration")
-        return when (C1Access.route(settings, BuildConfig.PRIVATE_GATEWAY_BASE, BuildConfig.GENERAL_PROVIDERS)) {
-            C1Route.Denied -> {
-                CallResult.HttpError(deniedMessage())
-            }
-
-            C1Route.Private -> {
-                if (body == null) {
-                    AssistantClient.models(base, settings.apiKey)
-                } else {
-                    AssistantClient.chat(base, settings.apiKey, body)
-                }
-            }
-
-            C1Route.General -> {
-                general(base, settings.apiKey, body, route)
-            }
+        return if (C1Access.allowed(settings)) {
+            request(settings, URI(base), route, body)
+        } else {
+            CallResult.HttpError("Connection policy denied")
         }
     }
 
-    private fun deniedMessage(): String =
-        if (BuildConfig.GENERAL_PROVIDERS) {
-            "Provider or credential not permitted by this build"
-        } else {
-            "Private gateway required"
-        }
-
-    private fun general(
-        base: String,
-        key: String,
+    private fun request(
+        settings: AssistantSettings,
+        base: URI,
+        route: ApiRoute,
         body: String?,
-        route: PrivateRoute,
     ): CallResult {
         val bytes = body?.toByteArray(Charsets.UTF_8)
-        if (bytes != null && bytes.size !in 1..MAX_REQUEST) return CallResult.HttpError("Request too large or empty")
-        return AssistantClient.exchange(key, bytes) {
-            URI("$base/${route.path}").toURL().openConnection(Proxy.NO_PROXY) as HttpURLConnection
+        return when {
+            bytes != null && bytes.size !in 1..MAX_REQUEST -> CallResult.HttpError("Request too large or empty")
+            requiresLocal(settings, base) && !resolvesLocally(base.host) -> {
+                CallResult.HttpError("Local network required")
+            }
+            else -> {
+                AssistantClient.exchange(settings.apiKey, bytes) {
+                    connection(base, route)
+                }
+            }
         }
     }
+
+    private fun requiresLocal(
+        settings: AssistantSettings,
+        base: URI,
+    ): Boolean = settings.localOnly || base.scheme == "http"
+
+    private fun resolvesLocally(host: String): Boolean =
+        runCatching {
+            val addresses = InetAddress.getAllByName(host)
+            addresses.isNotEmpty() && addresses.all { ServerAddress.isLocalHost(it.hostAddress.orEmpty()) }
+        }.getOrDefault(false)
+
+    internal fun connection(
+        base: URI,
+        route: ApiRoute,
+    ): HttpURLConnection = URI("$base/${route.path}").toURL().openConnection(Proxy.NO_PROXY) as HttpURLConnection
 }

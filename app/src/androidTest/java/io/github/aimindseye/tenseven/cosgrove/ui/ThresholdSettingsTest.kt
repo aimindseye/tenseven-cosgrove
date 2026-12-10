@@ -74,7 +74,7 @@ class ThresholdSettingsTest {
     fun activeProviderFallbackPreservesSettings() {
         render()
         click("r643-provider")
-        compose.onNodeWithText("Private gateway / custom server").performScrollTo().performClick()
+        compose.onNodeWithText("Custom server").performScrollTo().performClick()
         tag("r643-endpoint").assertExists()
         tag("settings-done").performClick()
         compose.runOnIdle {
@@ -115,7 +115,7 @@ class ThresholdSettingsTest {
             catalogs++
         }
 
-        override val testResponse: (AssistantSettings) -> Unit = { responses++ }
+        override val testResponse: (AssistantSettings, String) -> Unit = { _, _ -> responses++ }
 
         override fun save(settings: AssistantSettings) {
             saves++

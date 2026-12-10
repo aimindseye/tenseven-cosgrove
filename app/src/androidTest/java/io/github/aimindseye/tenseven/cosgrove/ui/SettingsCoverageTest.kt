@@ -101,6 +101,8 @@ class SettingsCoverageTest {
         tag("r641-test-response").performScrollTo().assertIsNotEnabled()
         compose.runOnIdle { state.responseTesting = false }
         click("r641-test-response")
+        tag("response-message").performTextReplacement("Manual fixture message")
+        tag("response-send").performClick()
         tag("r641-response-result").assertExists()
         text("Reset test status")
         compose.runOnIdle { assertEquals(null, state.responseStatus) }
@@ -147,7 +149,7 @@ class SettingsCoverageTest {
     }
 
     @Test
-    fun unavailablePrivateDiagnosticsAndCleanExit() {
+    fun unconfiguredScreenDoesNotStartDiagnostics() {
         render()
         compose.onNodeWithText("Choose your AI").assertExists()
         tag("c1-save-test").assertDoesNotExist()
@@ -167,7 +169,7 @@ class SettingsCoverageTest {
             state.testStatus = "Fixture catalog"
         }
 
-        override val testResponse: (AssistantSettings) -> Unit = {
+        override val testResponse: (AssistantSettings, String) -> Unit = { _, _ ->
             state.responseStatus = "Fixture response"
         }
 
