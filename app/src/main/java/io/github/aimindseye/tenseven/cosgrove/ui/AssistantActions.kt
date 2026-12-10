@@ -12,9 +12,6 @@ interface AssistantActions {
     val checkConnection: (AssistantSettings) -> Unit
         get() = {}
 
-    val testResponse: (AssistantSettings) -> Unit
-        get() = {}
-
     val providerSettings: (AssistantProvider) -> AssistantSettings?
         get() = { null }
 
