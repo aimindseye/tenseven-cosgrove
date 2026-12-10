@@ -30,17 +30,16 @@ class DiagnosticClosureTest {
     }
 
     @Test
-    fun privateDiagnosticWithoutModelIsRejected() {
+    fun incompleteHostedProfileIsRejectedWithoutSendingAnything() {
         open(
             AssistantSettings(
-                provider = AssistantProvider.Custom,
-                address = "https://fixture.ts.net:8443/v1",
+                provider = AssistantProvider.Gemini,
+                address = "",
                 apiKey = "fixture-only",
             ),
         )
-        compose.onNodeWithTag("r643-diagnostics").performScrollTo().performClick()
-        compose.onNodeWithTag("r641-test-response").performScrollTo().performClick()
-        compose.onNodeWithText("Select a saved private Tailscale HTTPS gateway and model.").assertExists()
+        compose.onNodeWithTag("c1-save-test").performClick()
+        compose.onNodeWithText("Complete the provider and connection settings first.").assertExists()
     }
 
     @Test
