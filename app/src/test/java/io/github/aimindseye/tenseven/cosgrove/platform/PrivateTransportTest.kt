@@ -1,27 +1,36 @@
 package io.github.aimindseye.tenseven.cosgrove.platform
 
+import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
+import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PrivateTransportTest {
     @Test
-    fun publicEntryPointsRejectUnapprovedDestination() {
-        val key = "p_" + "a".repeat(43)
-        val denied = CallResult.HttpError("Private gateway required")
-        for (base in listOf("http://127.0.0.1:1234/v1", "https://api.openai.com/v1", "$BASE/", "$BASE?x=1")) {
-            assertEquals(denied, AssistantClient.models(base, key))
-            assertEquals(denied, AssistantClient.chat(base, key, "{}"))
-            assertEquals(denied, AssistantClient.diagnosticModels(base, key))
-            assertEquals(denied, AssistantClient.diagnosticChat(base, key, "{}"))
+    fun publicEntryPointsRejectUnsafeOwnerSettings() {
+        val saved =
+            AssistantSettings(
+                provider = AssistantProvider.Custom,
+                address = "https://fixture.ts.net/v1",
+                apiKey = "fixture-key",
+            )
+        val denied = CallResult.HttpError("Connection configuration not permitted")
+        val invalid =
+            listOf(
+                saved.copy(address = "https://outside.invalid/v1"),
+                saved.copy(address = "http://127.0.0.1:1234/v1"),
+                saved.copy(address = "https://fixture.ts.net/v1?x=1"),
+                saved.copy(address = "https://fixture.ts.net/v1#fragment"),
+                saved.copy(apiKey = "invalid\nkey"),
+                saved.copy(address = ""),
+                saved.copy(provider = null),
+            )
+        invalid.forEach { settings ->
+            assertEquals(denied, C1Transport.models(settings))
+            assertEquals(denied, C1Transport.chat(settings, "{}"))
         }
-        assertEquals(denied, AssistantClient.models(BASE, "invalid"))
-        assertEquals(denied, AssistantClient.models("", key))
         val invalidRequest = CallResult.HttpError("Request too large or empty")
-        assertEquals(invalidRequest, AssistantClient.chat(BASE, key, ""))
-        assertEquals(invalidRequest, AssistantClient.chat(BASE, key, "x".repeat(8193)))
-    }
-
-    private companion object {
-        const val BASE = "https://private-gateway.invalid:8443/v1"
+        assertEquals(invalidRequest, C1Transport.chat(saved, ""))
+        assertEquals(invalidRequest, C1Transport.chat(saved, "x".repeat(8193)))
     }
 }
