@@ -76,7 +76,7 @@ class SettingsCoverageTest {
     }
 
     @Test
-    fun discoveryPickerAndDiagnosticsStates() {
+    fun discoveryPickerAndPrivacySetting() {
         render(
             AssistantSettings(
                 provider = AssistantProvider.Custom,
@@ -96,14 +96,15 @@ class SettingsCoverageTest {
         tag("catalog-model-other").performScrollTo().performClick()
         compose.onNodeWithText("Cancel").performClick()
         click("r643-overview")
-        click("r643-diagnostics")
-        compose.runOnIdle { state.responseTesting = true }
-        tag("r641-test-response").performScrollTo().assertIsNotEnabled()
-        compose.runOnIdle { state.responseTesting = false }
-        click("r641-test-response")
-        tag("r641-response-result").assertExists()
-        text("Reset test status")
-        compose.runOnIdle { assertEquals(null, state.responseStatus) }
+        compose.runOnIdle { state.connectionChecking = true }
+        tag("c1-save-test").assertIsNotEnabled()
+        compose.runOnIdle { state.connectionChecking = false }
+        click("c1-local-only")
+        tag("r643-save").performClick()
+        compose.runOnIdle { assertFalse(state.settings.localOnly) }
+        click("c1-local-only")
+        tag("r643-save").performClick()
+        compose.runOnIdle { assertTrue(state.settings.localOnly) }
     }
 
     @Test
@@ -147,7 +148,7 @@ class SettingsCoverageTest {
     }
 
     @Test
-    fun unavailablePrivateDiagnosticsAndCleanExit() {
+    fun unconfiguredProviderAndCleanExit() {
         render()
         compose.onNodeWithText("Choose your AI").assertExists()
         tag("c1-save-test").assertDoesNotExist()
@@ -165,10 +166,6 @@ class SettingsCoverageTest {
         override fun test(settings: AssistantSettings) {
             state.models = listOf("local-chat", "other")
             state.testStatus = "Fixture catalog"
-        }
-
-        override val testResponse: (AssistantSettings) -> Unit = {
-            state.responseStatus = "Fixture response"
         }
 
         override fun save(settings: AssistantSettings) {
