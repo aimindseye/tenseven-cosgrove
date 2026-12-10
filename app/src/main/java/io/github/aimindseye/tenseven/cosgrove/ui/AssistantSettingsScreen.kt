@@ -4,6 +4,7 @@ package io.github.aimindseye.tenseven.cosgrove.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -142,17 +143,33 @@ internal fun AssistantSettingsScreen(
             }
             SettingsTabs(editor)
             SaveStatus(editor, state)
-            val scroll = key(editor.tab, editor.panel) { rememberScrollState() }
+            SettingsPanels(editor, state, actions, Modifier.weight(1f))
+            Box(Modifier.fillMaxWidth()) {
+                SettingsFooter(editor, state, actions)
+            }
+        }
+    }
+    if (editor.confirmExit) ExitDialog(editor, state, actions)
+}
+
+/** Keep panel layout and scroll state in the same composition group. */
+@Composable
+private fun SettingsPanels(
+    editor: SettingsEditor,
+    state: AssistantState,
+    actions: AssistantActions,
+    modifier: Modifier,
+) {
+    Box(modifier.fillMaxWidth()) {
+        key(editor.tab, editor.panel) {
             Column(
-                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SettingsContent(editor, state, actions)
             }
-            SettingsFooter(editor, state, actions)
         }
     }
-    if (editor.confirmExit) ExitDialog(editor, state, actions)
 }
 
 @Composable
