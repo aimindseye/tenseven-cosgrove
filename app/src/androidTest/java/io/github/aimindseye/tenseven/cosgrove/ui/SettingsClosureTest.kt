@@ -94,12 +94,12 @@ class SettingsClosureTest {
     }
 
     @Test
-    fun discoveryWhileResponsePendingAndExistingSoleModel() {
+    fun discoveryWhileConnectionCheckPendingAndExistingSoleModel() {
         render()
         click("r643-model")
-        compose.runOnIdle { state.responseTesting = true }
+        compose.runOnIdle { state.connectionChecking = true }
         tag("catalog-test").performScrollTo().assertIsNotEnabled()
-        compose.runOnIdle { state.responseTesting = false }
+        compose.runOnIdle { state.connectionChecking = false }
         click("catalog-test")
         tag("catalog-model-local-chat").performScrollTo().assertExists()
         compose.runOnIdle {
@@ -109,12 +109,12 @@ class SettingsClosureTest {
     }
 
     @Test
-    fun storedProviderProfileAndUnsavedDiagnosticBlocked() {
+    fun storedProviderProfileAndUnsavedDiscoveryBlocked() {
         render()
         click("r643-provider")
         compose.onNodeWithText("Gemini").performScrollTo().performClick()
-        click("r643-diagnostics")
-        tag("r641-test-response").performScrollTo().assertIsNotEnabled()
+        click("r643-model")
+        tag("catalog-test").performScrollTo().assertIsNotEnabled()
         tag("r643-save").performClick()
         compose.runOnIdle { assertEquals(actions.hosted, state.settings) }
     }
@@ -138,17 +138,17 @@ class SettingsClosureTest {
     }
 
     @Test
-    fun diagnosticUnavailableWhileCatalogBusyOrSaveFailed() {
+    fun discoveryUnavailableWhileConnectionCheckBusyOrSaveFailed() {
         render()
-        click("r643-diagnostics")
-        compose.runOnIdle { state.testing = true }
-        tag("r641-test-response").performScrollTo().assertIsNotEnabled()
+        click("r643-model")
+        compose.runOnIdle { state.connectionChecking = true }
+        tag("catalog-test").performScrollTo().assertIsNotEnabled()
         compose.runOnIdle {
-            state.testing = false
+            state.connectionChecking = false
             state.settingsSaveFailed = true
         }
-        tag("r641-test-response").performScrollTo().assertIsNotEnabled()
-        compose.runOnIdle { assertEquals(null, state.responseStatus) }
+        tag("catalog-test").performScrollTo().assertIsNotEnabled()
+        compose.runOnIdle { assertEquals(null, state.connectionResult) }
     }
 
     private class FixtureActions(
