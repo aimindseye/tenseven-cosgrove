@@ -38,7 +38,9 @@ class CoreTest {
         assertEquals(ApiBase.Problem(SetupProblem.NoAddress), ollama.copy(address = " ").base())
         assertEquals(ApiBase.Problem(SetupProblem.PlainHttpOutside), ollama.copy(address = "8.8.8.8").base())
         val groq = AssistantSettings(provider = AssistantProvider.Groq)
-        assertEquals(ApiBase.Ready("https://api.groq.com/openai/v1"), groq.base())
+        assertEquals(ApiBase.Problem(SetupProblem.NoAddress), groq.base())
+        val manualBase = "https://fixture.invalid/openai/v1"
+        assertEquals(ApiBase.Ready(manualBase), groq.copy(address = manualBase).base())
         assertTrue(groq.missingKey())
         assertFalse(groq.copy(apiKey = "k").missingKey())
         assertFalse(ollama.missingKey())
