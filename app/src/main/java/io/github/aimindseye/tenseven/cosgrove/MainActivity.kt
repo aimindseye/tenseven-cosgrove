@@ -23,18 +23,15 @@ import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
 import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
 import io.github.aimindseye.tenseven.cosgrove.core.PhoneCommand
 import io.github.aimindseye.tenseven.cosgrove.core.PhoneCommands
-import io.github.aimindseye.tenseven.cosgrove.core.PilotDiagnostic
 import io.github.aimindseye.tenseven.cosgrove.core.Speech
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechEngine
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechModels
 import io.github.aimindseye.tenseven.cosgrove.core.Talk
 import io.github.aimindseye.tenseven.cosgrove.core.TextRoute
-import io.github.aimindseye.tenseven.cosgrove.platform.AssistantClient
 import io.github.aimindseye.tenseven.cosgrove.platform.AssistantStore
 import io.github.aimindseye.tenseven.cosgrove.platform.C1Diagnostics
 import io.github.aimindseye.tenseven.cosgrove.platform.C1Transport
 import io.github.aimindseye.tenseven.cosgrove.platform.CallResult
-import io.github.aimindseye.tenseven.cosgrove.platform.DiagnosticOutcome
 import io.github.aimindseye.tenseven.cosgrove.platform.HoldToTalk
 import io.github.aimindseye.tenseven.cosgrove.platform.MessagingHandoff
 import io.github.aimindseye.tenseven.cosgrove.platform.PhoneActions
@@ -344,7 +341,7 @@ class MainActivity : ComponentActivity() {
 
     private fun testingBlocked(settings: AssistantSettings): Boolean {
         val saved = settings == state.settings && !state.settingsSaveFailed
-        return !saved || state.testing || state.responseTesting || state.connectionChecking
+        return !saved || state.testing || state.connectionChecking
     }
 
     private fun test(settings: AssistantSettings) {
@@ -377,33 +374,6 @@ class MainActivity : ComponentActivity() {
                 result is CallResult.Ok -> t("no_models")
                 else -> failure(result, null)
             }
-    }
-
-    private fun testResponse(settings: AssistantSettings) {
-        if (testingBlocked(settings)) return
-        val plan =
-            AskPlan.chat(
-                settings.copy(name = AssistantSettings.DEFAULT_NAME),
-                listOf(ChatTurn(true, PilotDiagnostic.QUESTION)),
-            )
-        if (settings.provider != AssistantProvider.Custom || plan !is AskPlan.Send ||
-            !PilotDiagnostic.allowed(plan.base, settings.apiKey)
-        ) {
-            state.responseStatus = "Select a saved private Tailscale HTTPS gateway and model."
-            return
-        }
-        val version = state.responseVersion
-        state.responseTesting = true
-        state.responseStatus = "Testing synthetic text…"
-        network.execute {
-            val result = AssistantClient.diagnosticChat(plan.base, settings.apiKey, plan.body)
-            runOnUiThread {
-                if (state.responseVersion == version) {
-                    state.responseTesting = false
-                    state.responseStatus = DiagnosticOutcome.message(result)
-                }
-            }
-        }
     }
 
     private fun checkConnection(settings: AssistantSettings) {
@@ -555,8 +525,6 @@ class MainActivity : ComponentActivity() {
         override fun test(settings: AssistantSettings) = this@MainActivity.test(settings)
 
         override val checkConnection: (AssistantSettings) -> Unit = this@MainActivity::checkConnection
-
-        override val testResponse: (AssistantSettings) -> Unit = this@MainActivity::testResponse
 
         override val providerSettings: (AssistantProvider) -> AssistantSettings? = { store.loadProvider(it) }
 
