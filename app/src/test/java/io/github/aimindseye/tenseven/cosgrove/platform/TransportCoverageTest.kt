@@ -16,30 +16,26 @@ import javax.net.ssl.SSLException
 class TransportCoverageTest {
     @Test
     fun admissionCoversGetPostAndUtf8ByteLimit() {
-        val key = "p_" + "a".repeat(KEY_LENGTH)
         var sends = 0
         val send: (ByteArray?) -> CallResult = { bytes ->
             sends++
             CallResult.Ok(bytes?.toString(Charsets.UTF_8) ?: "GET")
         }
-        assertEquals(CallResult.Ok("GET"), AssistantClient.admitted(BASE, key, null, send))
-        assertEquals(CallResult.Ok("{}"), AssistantClient.admitted(BASE, key, "{}", send))
+        assertEquals(CallResult.Ok("GET"), AssistantClient.admitted(null, send))
+        assertEquals(CallResult.Ok("{}"), AssistantClient.admitted("{}", send))
         val boundary = "é".repeat(MAX_BYTES / 2)
-        assertEquals(CallResult.Ok(boundary), AssistantClient.admitted(BASE, key, boundary, send))
+        assertEquals(CallResult.Ok(boundary), AssistantClient.admitted(boundary, send))
         val invalid = CallResult.HttpError("Request too large or empty")
-        assertEquals(invalid, AssistantClient.admitted(BASE, key, boundary + "é", send))
-        assertEquals(invalid, AssistantClient.admitted(BASE, key, "", send))
-        val denied = CallResult.HttpError("Private gateway required")
-        assertEquals(denied, AssistantClient.admitted("https://example.invalid/v1", key, null, send))
-        assertEquals(denied, AssistantClient.admitted(BASE, "invalid", null, send))
+        assertEquals(invalid, AssistantClient.admitted(boundary + "é", send))
+        assertEquals(invalid, AssistantClient.admitted("", send))
         assertEquals(EXPECTED_SENDS, sends)
     }
 
     @Test
     fun fixedRoutesConstructHttpsConnectionsWithoutSendingRequests() {
-        val routes = listOf(PrivateRoute.CHAT to "chat/completions", PrivateRoute.MODELS to "models")
+        val routes = listOf(ApiRoute.CHAT to "chat/completions", ApiRoute.MODELS to "models")
         for ((route, path) in routes) {
-            val connection = AssistantClient.privateConnection(route)
+            val connection = AssistantClient.connection(BASE, route)
             try {
                 assertTrue(connection is HttpsURLConnection)
                 assertEquals("$BASE/$path", connection.url.toExternalForm())
@@ -124,8 +120,7 @@ class TransportCoverageTest {
     }
 
     private companion object {
-        const val BASE = "https://private-gateway.invalid:8443/v1"
-        const val KEY_LENGTH = 43
+        const val BASE = "https://fixture.invalid/api/v1"
         const val MAX_BYTES = 8192
         const val EXPECTED_SENDS = 3
         const val CONNECT_MS = 8_000
