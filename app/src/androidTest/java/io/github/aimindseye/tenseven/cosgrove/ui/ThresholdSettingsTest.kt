@@ -71,10 +71,10 @@ class ThresholdSettingsTest {
     }
 
     @Test
-    fun activeProviderFallbackPreservesSettings() {
+    fun activeProviderSelectionPreservesSettings() {
         render()
         click("r643-provider")
-        compose.onNodeWithText("Private gateway / custom server").performScrollTo().performClick()
+        compose.onNodeWithText("Custom server").performScrollTo().performClick()
         tag("r643-endpoint").assertExists()
         tag("settings-done").performClick()
         compose.runOnIdle {
@@ -94,12 +94,11 @@ class ThresholdSettingsTest {
     }
 
     @Test
-    fun responseCannotStartWhenAlreadyTesting() {
+    fun connectionCheckCannotStartWhenAlreadyChecking() {
         render()
-        click("r643-diagnostics")
-        compose.runOnIdle { state.responseTesting = true }
-        tag("r641-test-response").performScrollTo().assertIsNotEnabled()
-        compose.runOnIdle { assertEquals(0, actions.responses) }
+        compose.runOnIdle { state.connectionChecking = true }
+        tag("c1-save-test").assertIsNotEnabled()
+        compose.runOnIdle { assertEquals(0, actions.checks) }
     }
 
     private class FixtureActions(
@@ -107,7 +106,7 @@ class ThresholdSettingsTest {
     ) : AssistantActions {
         var saves = 0
         var catalogs = 0
-        var responses = 0
+        var checks = 0
 
         override fun send(text: String) = error("Unexpected send")
 
@@ -115,7 +114,7 @@ class ThresholdSettingsTest {
             catalogs++
         }
 
-        override val testResponse: (AssistantSettings) -> Unit = { responses++ }
+        override val checkConnection: (AssistantSettings) -> Unit = { checks++ }
 
         override fun save(settings: AssistantSettings) {
             saves++
