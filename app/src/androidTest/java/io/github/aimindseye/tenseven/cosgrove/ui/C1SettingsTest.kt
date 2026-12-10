@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -188,6 +189,27 @@ class C1SettingsTest {
         compose.runOnIdle { assertEquals("", state.settings.model) }
         compose.onNodeWithTag("r643-save").performClick()
         compose.runOnIdle { assertEquals("fixture-model", state.settings.model) }
+    }
+
+    @Test
+    fun focusedEndpointCanEnterAndLeavePendingAndCompletedResults() {
+        val state = AssistantState().apply { settings = fixture(AssistantProvider.Custom) }
+        val actions = Actions(state).apply { defer = true }
+        compose.setContent { MaterialTheme { AssistantSettingsScreen(state, actions) } }
+        val stages = listOf(C1Stage.Connection, C1Stage.Ready, C1Stage.Connection)
+        stages.forEach { stage ->
+            compose.onNodeWithTag("r643-endpoint").performScrollTo().performClick().assertIsFocused()
+            compose.onNodeWithTag("c1-save-test").performClick()
+            compose.onNodeWithTag("c1-checking").assertExists()
+            compose.runOnIdle {
+                state.connectionResult = C1Result(stage, "Synthetic result")
+                state.connectionChecking = false
+            }
+            compose.onNodeWithTag("c1-result").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("r643-overview").performScrollTo().performClick()
+            compose.onNodeWithTag("r643-endpoint").performScrollTo().assertIsDisplayed()
+        }
+        compose.runOnIdle { assertEquals(stages.size, actions.checks) }
     }
 
     private fun capture(file: File) {
