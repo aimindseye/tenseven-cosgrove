@@ -127,7 +127,7 @@ object AssistantClient {
         active.setRequestProperty("Connection", "close")
         active.setRequestProperty("Accept-Encoding", "identity")
         active.setRequestProperty("Accept", "application/json")
-        active.setRequestProperty("Authorization", "Bearer $apiKey")
+        if (apiKey.isNotEmpty()) active.setRequestProperty("Authorization", "Bearer $apiKey")
         if (bytes != null) {
             active.requestMethod = "POST"
             active.doOutput = true

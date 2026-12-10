@@ -16,6 +16,7 @@ import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantText.t
 import io.github.aimindseye.tenseven.cosgrove.core.Butler
 import io.github.aimindseye.tenseven.cosgrove.core.ButlerAction
+import io.github.aimindseye.tenseven.cosgrove.core.C1Access
 import io.github.aimindseye.tenseven.cosgrove.core.ChatProtocol
 import io.github.aimindseye.tenseven.cosgrove.core.ChatReply
 import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
@@ -23,7 +24,6 @@ import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
 import io.github.aimindseye.tenseven.cosgrove.core.PhoneCommand
 import io.github.aimindseye.tenseven.cosgrove.core.PhoneCommands
 import io.github.aimindseye.tenseven.cosgrove.core.PilotDiagnostic
-import io.github.aimindseye.tenseven.cosgrove.core.SettingsPolicy
 import io.github.aimindseye.tenseven.cosgrove.core.Speech
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechEngine
 import io.github.aimindseye.tenseven.cosgrove.core.SpeechModels
@@ -31,6 +31,8 @@ import io.github.aimindseye.tenseven.cosgrove.core.Talk
 import io.github.aimindseye.tenseven.cosgrove.core.TextRoute
 import io.github.aimindseye.tenseven.cosgrove.platform.AssistantClient
 import io.github.aimindseye.tenseven.cosgrove.platform.AssistantStore
+import io.github.aimindseye.tenseven.cosgrove.platform.C1Diagnostics
+import io.github.aimindseye.tenseven.cosgrove.platform.C1Transport
 import io.github.aimindseye.tenseven.cosgrove.platform.CallResult
 import io.github.aimindseye.tenseven.cosgrove.platform.DiagnosticOutcome
 import io.github.aimindseye.tenseven.cosgrove.platform.HoldToTalk
@@ -175,7 +177,7 @@ class MainActivity : ComponentActivity() {
         event: KeyEvent,
     ): Boolean {
         if (keyCode == KeyEvent.KEYCODE_MENU && event.repeatCount == 0) {
-            state.showSettings = !state.showSettings
+            if (state.showSettings) state.closeSettingsRequested = true else state.showSettings = true
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -200,9 +202,9 @@ class MainActivity : ComponentActivity() {
                 state.draft = ""
                 state.error = null
                 state.busy = true
-                val apiKey = state.settings.apiKey
+                val selected = state.settings
                 network.execute {
-                    val result = AssistantClient.chat(plan.base, apiKey, plan.body)
+                    val result = C1Transport.chat(selected, plan.body)
                     runOnUiThread { answered(result) }
                 }
             }
@@ -342,7 +344,7 @@ class MainActivity : ComponentActivity() {
 
     private fun testingBlocked(settings: AssistantSettings): Boolean {
         val saved = settings == state.settings && !state.settingsSaveFailed
-        return !saved || state.testing || state.responseTesting
+        return !saved || state.testing || state.responseTesting || state.connectionChecking
     }
 
     private fun test(settings: AssistantSettings) {
@@ -358,12 +360,7 @@ class MainActivity : ComponentActivity() {
                 state.testing = true
                 state.testStatus = t("testing")
                 network.execute {
-                    val result =
-                        if (SettingsPolicy.privatePilot(settings)) {
-                            AssistantClient.diagnosticModels(plan.base, settings.apiKey)
-                        } else {
-                            AssistantClient.models(plan.base, settings.apiKey)
-                        }
+                    val result = C1Transport.models(settings)
                     runOnUiThread { if (state.catalogVersion == version) tested(result) }
                 }
             }
@@ -409,9 +406,41 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun checkConnection(settings: AssistantSettings) {
+        if (testingBlocked(settings) || state.busy) return
+        state.invalidateCatalog()
+        val version = state.catalogVersion
+        if (AskPlan.target(settings) is AskPlan.Blocked) {
+            state.connectionResult = C1Diagnostics.setupFailure()
+            return
+        }
+        state.connectionChecking = true
+        network.execute {
+            val result = C1Diagnostics.run(settings)
+            runOnUiThread {
+                if (state.catalogVersion == version) {
+                    state.connectionChecking = false
+                    state.connectionResult = result
+                    state.models = result.models
+                }
+            }
+        }
+    }
+
     private fun save(settings: AssistantSettings) {
+        val changed = C1Access.changedConnection(state.settings, settings)
+        if (changed && state.busy) {
+            state.settingsSaveFailed = true
+            return
+        }
         state.settingsSaveFailed = !store.save(settings)
-        if (!state.settingsSaveFailed) state.settings = settings
+        if (!state.settingsSaveFailed) {
+            if (changed) {
+                state.newChat()
+                state.draft = ""
+            }
+            state.settings = settings
+        }
     }
 
     private fun talkDown() {
@@ -524,6 +553,8 @@ class MainActivity : ComponentActivity() {
         override fun send(text: String) = this@MainActivity.send(text)
 
         override fun test(settings: AssistantSettings) = this@MainActivity.test(settings)
+
+        override val checkConnection: (AssistantSettings) -> Unit = this@MainActivity::checkConnection
 
         override val testResponse: (AssistantSettings) -> Unit = this@MainActivity::testResponse
 

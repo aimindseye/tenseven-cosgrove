@@ -46,8 +46,7 @@ class DiagnosticClosureTest {
     @Test
     fun catalogWithoutProviderIsRejected() {
         open(AssistantSettings())
-        compose.onNodeWithTag("r643-model").performScrollTo().performClick()
-        compose.onNodeWithTag("catalog-test").performScrollTo().performClick()
-        compose.onNodeWithText("Choose where my answers come from first.").assertExists()
+        compose.onNodeWithText("Choose your AI").assertExists()
+        compose.onNodeWithTag("c1-save-test").assertDoesNotExist()
     }
 }

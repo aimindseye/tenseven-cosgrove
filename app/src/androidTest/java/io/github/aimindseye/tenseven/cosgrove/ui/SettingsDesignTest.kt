@@ -63,9 +63,7 @@ class SettingsDesignTest {
             compose.onNodeWithTag("r643-tab-$tab").assertIsDisplayed().performClick()
         }
         compose.onNodeWithTag("r643-tab-AI").performClick()
-        compose.onNodeWithTag("r643-connection").performScrollTo().performClick()
-        compose.onNodeWithTag("r643-endpoint").assertIsDisplayed()
-        compose.onNodeWithTag("r643-overview").performScrollTo().performClick()
+        compose.onNodeWithTag("r643-endpoint").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("r643-provider").performScrollTo().performClick()
         compose.onNodeWithText("Gemini").performScrollTo().performClick()
         compose.onNodeWithTag("r643-endpoint").assertDoesNotExist()

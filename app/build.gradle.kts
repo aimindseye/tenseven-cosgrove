@@ -84,12 +84,18 @@ check(privateGatewayBase.isEmpty() || privateGatewayPattern.matches(privateGatew
     "Invalid private gateway release endpoint"
 }
 
+// Explicit general-provider build; a bound private APK cannot enable general networking.
+val generalProviders = providers.gradleProperty("tenseven.generalProviders").orElse("false").get()
+check(generalProviders in setOf("true", "false")) { "Invalid general-provider build flag" }
+check(generalProviders == "false" || privateGatewayBase.isEmpty()) { "Private and general builds are mutually exclusive" }
+
 android {
     namespace = "io.github.aimindseye.tenseven.cosgrove"
     compileSdk = 36
 
     defaultConfig {
         applicationId = "io.github.aimindseye.tenseven.cosgrove"
+        buildConfigField("boolean", "GENERAL_PROVIDERS", generalProviders)
         minSdk = 34
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -121,7 +127,9 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "PRIVATE_GATEWAY_BASE", "\"https://private-gateway.invalid:8443/v1\"")
+            enableAndroidTestCoverage = providers.gradleProperty("tenseven.c1DeviceCoverage").orElse("false").get() == "true"
+            val debugBase = if (generalProviders == "true") "" else "https://private-gateway.invalid:8443/v1"
+            buildConfigField("String", "PRIVATE_GATEWAY_BASE", "\"$debugBase\"")
         }
         release {
             buildConfigField("String", "PRIVATE_GATEWAY_BASE", "\"$privateGatewayBase\"")

@@ -54,12 +54,10 @@ class SettingsCoverageTest {
     @Test
     fun providerConnectionSaveFailureAndExit() {
         render()
-        click("r643-provider")
         text(t("provider_ollama"))
         tag("r643-endpoint").performScrollTo().performTextReplacement("http://192.0.2.1:11434")
         tag("r643-save").performClick()
         compose.runOnIdle { assertEquals(AssistantProvider.Ollama, state.settings.provider) }
-        click("r643-overview")
         click("r643-model")
         tag("r643-model-value").performScrollTo().performTextReplacement("fixture-model")
         tag("catalog-test").performScrollTo().assertIsNotEnabled()
@@ -151,11 +149,8 @@ class SettingsCoverageTest {
     @Test
     fun unavailablePrivateDiagnosticsAndCleanExit() {
         render()
-        click("r643-diagnostics")
-        compose
-            .onNodeWithText(
-                "Synthetic response test requires a saved private Tailscale HTTPS gateway.",
-            ).assertExists()
+        compose.onNodeWithText("Choose your AI").assertExists()
+        tag("c1-save-test").assertDoesNotExist()
         tag("settings-done").performClick()
         compose.runOnIdle { assertFalse(state.showSettings) }
     }

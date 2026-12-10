@@ -113,7 +113,6 @@ class SettingsClosureTest {
         render()
         click("r643-provider")
         compose.onNodeWithText("Gemini").performScrollTo().performClick()
-        click("r643-overview")
         click("r643-diagnostics")
         tag("r641-test-response").performScrollTo().assertIsNotEnabled()
         tag("r643-save").performClick()

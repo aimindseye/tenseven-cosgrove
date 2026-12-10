@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.ButlerAction
+import io.github.aimindseye.tenseven.cosgrove.core.C1Result
 import io.github.aimindseye.tenseven.cosgrove.core.ChatTurn
 import io.github.aimindseye.tenseven.cosgrove.core.MessagingApp
 import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
@@ -30,6 +31,9 @@ class AssistantState {
     var busy by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
     var showSettings by mutableStateOf(false)
+    var closeSettingsRequested by mutableStateOf(false)
+    var connectionChecking by mutableStateOf(false)
+    var connectionResult by mutableStateOf<C1Result?>(null)
     var testing by mutableStateOf(false)
     var testStatus by mutableStateOf<String?>(null)
     var models by mutableStateOf<List<String>>(emptyList())
@@ -49,6 +53,8 @@ class AssistantState {
 
     fun invalidateCatalog() {
         catalogVersion++
+        connectionChecking = false
+        connectionResult = null
         invalidateResponse()
         models = emptyList()
         testStatus = null

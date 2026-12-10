@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,11 +40,13 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import io.github.aimindseye.tenseven.cosgrove.core.ApiBase
+import io.github.aimindseye.tenseven.cosgrove.BuildConfig
 import io.github.aimindseye.tenseven.cosgrove.core.Appearance
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantProvider
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantSettings
 import io.github.aimindseye.tenseven.cosgrove.core.AssistantText.t
+import io.github.aimindseye.tenseven.cosgrove.core.C1Stage
+import io.github.aimindseye.tenseven.cosgrove.core.C1Status
 import io.github.aimindseye.tenseven.cosgrove.core.MessagingApps
 import io.github.aimindseye.tenseven.cosgrove.core.Persona
 import io.github.aimindseye.tenseven.cosgrove.core.SettingsPolicy
@@ -52,12 +56,13 @@ import io.github.aimindseye.tenseven.cosgrove.ui.design.ActionButton
 import io.github.aimindseye.tenseven.cosgrove.ui.design.ListRow
 import io.github.aimindseye.tenseven.cosgrove.ui.design.PageHeader
 import io.github.aimindseye.tenseven.cosgrove.ui.design.SectionHeader
+import io.github.aimindseye.tenseven.cosgrove.ui.design.Spacing
 import io.github.aimindseye.tenseven.cosgrove.ui.design.screenPadding
 import java.util.Locale
 
 private enum class SettingsTab { AI, Voice, Actions, About }
 
-private enum class AiPanel { Overview, Provider, Connection, Model, Diagnostics }
+private enum class AiPanel { Overview, Provider, Model, Result, Diagnostics }
 
 /** Draft changes never reach the network until durably saved. */
 private class SettingsEditor(
@@ -90,7 +95,7 @@ private class SettingsEditor(
         if (draft != state.settings) {
             confirmExit = true
         } else {
-            state.invalidateCatalog()
+            if (state.testing || state.responseTesting || state.connectionChecking) state.invalidateCatalog()
             state.showSettings = false
         }
     }
@@ -103,16 +108,13 @@ internal fun AssistantSettingsScreen(
     actions: AssistantActions,
 ) {
     val editor = remember { SettingsEditor(state.settings) }
-    val focus = LocalFocusManager.current
     LaunchedEffect(state.settings.speechModel) {
         editor.draft = editor.draft.copy(speechModel = state.settings.speechModel)
     }
-    LaunchedEffect(state.models) {
-        SettingsPolicy.discovered(state.settings, editor.draft, state.models)?.let {
-            if (it != state.settings) {
-                editor.draft = it
-                editor.save(state, actions)
-            }
+    LaunchedEffect(state.closeSettingsRequested) {
+        if (state.closeSettingsRequested) {
+            state.closeSettingsRequested = false
+            editor.close(state)
         }
     }
     BackHandler {
@@ -140,19 +142,66 @@ internal fun AssistantSettingsScreen(
             }
             SettingsTabs(editor)
             SaveStatus(editor, state)
+            val scroll = key(editor.tab, editor.panel) { rememberScrollState() }
             Column(
-                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SettingsContent(editor, state, actions)
             }
-            ActionButton("Save settings", Modifier.fillMaxWidth().testTag("r643-save"), onClick = {
-                focus.clearFocus()
-                editor.save(state, actions)
-            })
+            SettingsFooter(editor, state, actions)
         }
     }
     if (editor.confirmExit) ExitDialog(editor, state, actions)
+}
+
+@Composable
+private fun SettingsFooter(
+    editor: SettingsEditor,
+    state: AssistantState,
+    actions: AssistantActions,
+) {
+    val focus = LocalFocusManager.current
+    val ai = editor.tab == SettingsTab.AI
+    if (ai && editor.panel == AiPanel.Result) return
+    if (ai && editor.panel == AiPanel.Overview && editor.draft.provider != null) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    focus.clearFocus()
+                    editor.save(state, actions)
+                    if (!state.settingsSaveFailed && editor.draft == state.settings) {
+                        editor.panel = AiPanel.Result
+                        actions.checkConnection(state.settings)
+                    }
+                },
+                enabled = !state.busy && !state.connectionChecking && !state.testing && !state.responseTesting,
+                modifier = Modifier.weight(2f).heightIn(min = Spacing.Xxxl).testTag("c1-save-test"),
+            ) { Text("Save & test connection") }
+            SaveSettingsButton(editor, state, actions, Modifier.weight(1f))
+        }
+    } else {
+        SaveSettingsButton(editor, state, actions, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun SaveSettingsButton(
+    editor: SettingsEditor,
+    state: AssistantState,
+    actions: AssistantActions,
+    modifier: Modifier,
+) {
+    val focus = LocalFocusManager.current
+    ActionButton(
+        "Save settings",
+        modifier.testTag("r643-save"),
+        primary = false,
+        onClick = {
+            focus.clearFocus()
+            editor.save(state, actions)
+        },
+    )
 }
 
 @Composable
@@ -267,7 +316,7 @@ private fun AiSettings(
     state: AssistantState,
     actions: AssistantActions,
 ) {
-    if (editor.panel != AiPanel.Overview) {
+    if (editor.panel != AiPanel.Overview && editor.panel != AiPanel.Result) {
         ActionButton(
             "AI overview",
             Modifier.testTag("r643-overview"),
@@ -276,10 +325,10 @@ private fun AiSettings(
         )
     }
     when (editor.panel) {
-        AiPanel.Overview -> AiOverview(editor, state)
+        AiPanel.Overview -> AiOverview(editor, state, actions)
         AiPanel.Provider -> ProviderPanel(editor, state, actions)
-        AiPanel.Connection -> ConnectionFields(editor.draft) { editor.edit(it, state) }
         AiPanel.Model -> ModelPanel(editor, state, actions)
+        AiPanel.Result -> ConnectionResultPanel(editor, state)
         AiPanel.Diagnostics -> DiagnosticPanel(editor, state, actions)
     }
 }
@@ -288,39 +337,107 @@ private fun AiSettings(
 private fun AiOverview(
     editor: SettingsEditor,
     state: AssistantState,
+    actions: AssistantActions,
 ) {
-    SectionHeader("Current AI configuration")
-    Text("Provider: " + (state.settings.provider?.let(::providerLabel) ?: "Not configured"))
-    (state.settings.base() as? ApiBase.Ready)?.let { Text("Endpoint: " + it.url) }
-    Text(
-        "Active model: " + state.settings.model.ifBlank { "Not configured" },
-        modifier = Modifier.testTag("r643-active-model"),
-    )
+    val provider = editor.draft.provider
+    if (provider == null) {
+        ProviderPanel(editor, state, actions)
+        return
+    }
+    SectionHeader("AI provider")
     ListRow(
-        "Provider",
-        subtitle = "Choose AI provider",
+        providerLabel(provider),
+        subtitle = if (provider.onOwnNetwork) "Your configured server" else "Hosted AI service",
         modifier = Modifier.testTag("r643-provider"),
         onClick = { editor.panel = AiPanel.Provider },
     )
+    if (SettingsPolicy.hasAddress(provider) || SettingsPolicy.hasKey(provider)) {
+        SectionHeader("Connection")
+        ConnectionFields(editor.draft) { editor.edit(it, state) }
+    }
+    SectionHeader("Model")
     ListRow(
-        "Connection",
-        subtitle = "Server address and credential",
-        modifier = Modifier.testTag("r643-connection"),
-        onClick = { editor.panel = AiPanel.Connection },
-    )
-    ListRow(
-        "Model",
-        subtitle = "Discover and select",
+        editor.draft.model.ifBlank { "Choose a model" },
+        subtitle = "Discover, search or enter a model",
         modifier = Modifier.testTag("r643-model"),
         onClick = { editor.panel = AiPanel.Model },
     )
+    Text(
+        if (provider.onOwnNetwork) {
+            "Requests are sent to your configured server. No automatic cloud fallback."
+        } else {
+            "Requests are sent to ${provider.company}. A synthetic connection test may use API quota."
+        },
+        style = MaterialTheme.typography.bodySmall,
+    )
+    if (!BuildConfig.GENERAL_PROVIDERS) {
+        Text("This build permits only its bound private gateway.", style = MaterialTheme.typography.bodySmall)
+    }
+    if (editor.draft == state.settings) {
+        state.connectionResult?.let { result ->
+            Text(if (result.ready) "AI is ready" else result.detail, Modifier.testTag("c1-last-result"))
+        }
+    }
     ListRow(
-        "Diagnostics",
-        subtitle = "Test saved configuration",
+        "Advanced diagnostics",
+        subtitle = "Technical connection details",
         modifier = Modifier.testTag("r643-diagnostics"),
         onClick = { editor.panel = AiPanel.Diagnostics },
     )
 }
+
+@Composable
+private fun ConnectionResultPanel(
+    editor: SettingsEditor,
+    state: AssistantState,
+) {
+    SectionHeader("AI connection")
+    val result = state.connectionResult
+    if (state.connectionChecking) {
+        Text("Testing saved configuration…", Modifier.testTag("c1-checking"))
+    } else if (result != null) {
+        val heading = if (result.ready) "AI is ready" else "Connection needs attention"
+        Text(heading, style = MaterialTheme.typography.titleMedium)
+        Text(result.detail, Modifier.testTag("c1-result"))
+        listOf(
+            C1Stage.Connection to "Gateway / server connection",
+            C1Stage.Authentication to "Authentication",
+            C1Stage.Model to "Model availability",
+            C1Stage.Response to "AI response",
+        ).forEach { (step, label) ->
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.weight(1f))
+                Text(c1StatusLabel(result.status(step)), Modifier.testTag("c1-stage-${step.name}"))
+            }
+        }
+        if (result.stage == C1Stage.Model && result.models.isNotEmpty()) {
+            ActionButton(
+                "Choose model",
+                Modifier.testTag("c1-select-model"),
+                onClick = { editor.panel = AiPanel.Model },
+            )
+        }
+        Text("Provider: " + (state.settings.provider?.let(::providerLabel) ?: "Not configured"))
+        Text("Model: " + state.settings.model.ifBlank { "Not selected" })
+    } else {
+        Text("No current result. Return to AI settings to test.")
+    }
+    ActionButton(
+        "Return to AI settings",
+        Modifier.testTag("r643-overview"),
+        primary = false,
+        onClick = { editor.panel = AiPanel.Overview },
+    )
+}
+
+private fun c1StatusLabel(status: C1Status): String =
+    when (status) {
+        C1Status.NotTested -> "Not tested"
+        C1Status.Passed -> "Passed"
+        C1Status.Failed -> "Failed"
+        C1Status.NotRequired -> "Not required"
+        C1Status.NeedsSelection -> "Select model"
+    }
 
 @Composable
 private fun ProviderPanel(
@@ -328,9 +445,11 @@ private fun ProviderPanel(
     state: AssistantState,
     actions: AssistantActions,
 ) {
-    SectionHeader("Provider")
-    Text("Choose a private server for private data. Hosted providers send requests outside your network.")
-    AssistantProvider.entries.forEach { provider ->
+    SectionHeader("Choose your AI")
+    Text("Choose where Cosgrove processes your requests.")
+    AssistantProvider.entries.sortedBy { !it.onOwnNetwork }.forEach { provider ->
+        if (provider == AssistantProvider.Ollama) SectionHeader("Self-hosted")
+        if (provider == AssistantProvider.OpenRouter) SectionHeader("Hosted providers")
         ListRow(
             title = providerLabel(provider),
             subtitle = providerDetail(provider),
@@ -338,7 +457,7 @@ private fun ProviderPanel(
             onClick = {
                 val stored = actions.providerSettings(provider) ?: state.settings.takeIf { it.provider == provider }
                 editor.edit(SettingsPolicy.selectProvider(editor.draft, provider, stored), state)
-                editor.panel = AiPanel.Connection
+                editor.panel = AiPanel.Overview
             },
         )
     }
@@ -361,7 +480,7 @@ private fun ModelPanel(
     )
     DiscoverButton(editor, state, actions)
     state.testStatus?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-    state.models.singleOrNull()?.let { model ->
+    state.models.singleOrNull()?.takeUnless { picker }?.let { model ->
         Text("Discovered: $model", Modifier.testTag("catalog-model-$model"))
     }
     ActionButton(
@@ -386,10 +505,10 @@ private fun DiscoverButton(
             focus.clearFocus()
             actions.test(state.settings)
         },
-        enabled = ready && !state.testing && !state.responseTesting,
+        enabled = ready && !state.testing && !state.responseTesting && !state.connectionChecking,
         modifier = Modifier.fillMaxWidth().testTag("catalog-test"),
     ) { Text(if (state.testing) t("testing") else "Discover models") }
-    if (!ready) Text("Save settings before discovering models.")
+    if (!ready) Text("Save connection settings before discovering models.")
 }
 
 @Composable
@@ -442,7 +561,8 @@ private fun DiagnosticPanel(
     Text("Tests use saved settings and synthetic text only.")
     Text("Active model: " + state.settings.model.ifBlank { "Not configured" })
     if (SettingsPolicy.privatePilot(state.settings)) {
-        val ready = editor.draft == state.settings && !state.settingsSaveFailed && !state.testing
+        val idle = !state.testing && !state.connectionChecking
+        val ready = editor.draft == state.settings && !state.settingsSaveFailed && idle
         Button(
             onClick = { actions.testResponse(state.settings) },
             enabled = ready && !state.responseTesting,
@@ -539,15 +659,16 @@ private fun ConnectionFields(
         )
     }
     if (SettingsPolicy.hasKey(provider)) {
+        val keyLabel = if (provider == AssistantProvider.Custom) "API key (if required)" else t("api_key")
         OutlinedTextField(
             value = edited.apiKey,
             onValueChange = { onChange(edited.copy(apiKey = it.trim())) },
-            label = { Text(t("api_key")) },
+            label = { Text(keyLabel) },
             placeholder = { Text(t("api_key_hint")) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("c1-api-key"),
         )
     }
 }

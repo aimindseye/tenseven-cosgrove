@@ -55,9 +55,14 @@ class CatalogScreenTest {
     }
 
     @Test
-    fun soleModelIsDisplayedAndSavedWithoutManualSelection() {
+    fun soleModelIsDisplayedButRequiresExplicitSelectionAndSave() {
         val state = show(listOf("local-chat"))
         compose.onNodeWithTag("catalog-model-local-chat").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertEquals("", state.settings.model) }
+        compose.onNodeWithTag("r643-choose-model").performScrollTo().performClick()
+        compose.onNodeWithTag("catalog-model-local-chat").performScrollTo().performClick()
+        compose.onNodeWithTag("r643-use-model").performClick()
+        compose.onNodeWithTag("r643-save").performClick()
         compose.onNodeWithTag("settings-done").performClick()
         compose.runOnIdle { assertEquals("local-chat", state.settings.model) }
     }
