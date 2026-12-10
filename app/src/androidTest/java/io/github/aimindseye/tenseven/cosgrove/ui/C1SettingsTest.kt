@@ -207,7 +207,11 @@ class C1SettingsTest {
         compose.setContent { MaterialTheme { AssistantSettingsScreen(state, actions) } }
         val stages = listOf(C1Stage.Connection, C1Stage.Ready, C1Stage.Connection)
         stages.forEach { stage ->
-            compose.onNodeWithTag("r643-endpoint").performScrollTo().performClick().assertIsFocused()
+            compose
+                .onNodeWithTag("r643-endpoint")
+                .performScrollTo()
+                .performClick()
+                .assertIsFocused()
             compose.onNodeWithTag("c1-save-test").performClick()
             compose.onNodeWithTag("c1-checking").assertExists()
             compose.runOnIdle {

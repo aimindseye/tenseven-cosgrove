@@ -18,7 +18,10 @@ class PrivateTransportTest {
         assertEquals(denied, C1Transport.models(settings))
         assertEquals(denied, C1Transport.chat(settings, "{}"))
         assertEquals(denied, C1Transport.models(settings.copy(address = "http://127.0.0.1/v1")))
-        assertEquals(denied, C1Transport.models(settings.copy(address = "https://local.ts.net/v1", apiKey = "bad\rkey")))
+        assertEquals(
+            denied,
+            C1Transport.models(settings.copy(address = "https://local.ts.net/v1", apiKey = "bad\rkey")),
+        )
         assertEquals(
             CallResult.HttpError("Invalid configuration"),
             C1Transport.models(settings.copy(address = "")),

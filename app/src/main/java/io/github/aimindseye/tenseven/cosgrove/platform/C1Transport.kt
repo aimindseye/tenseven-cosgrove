@@ -41,10 +41,14 @@ object C1Transport {
     ): CallResult {
         val bytes = body?.toByteArray(Charsets.UTF_8)
         return when {
-            bytes != null && bytes.size !in 1..MAX_REQUEST -> CallResult.HttpError("Request too large or empty")
+            bytes != null && bytes.size !in 1..MAX_REQUEST -> {
+                CallResult.HttpError("Request too large or empty")
+            }
+
             requiresLocal(settings, base) && !resolvesLocally(base.host) -> {
                 CallResult.HttpError("Local network required")
             }
+
             else -> {
                 AssistantClient.exchange(settings.apiKey, bytes) {
                     connection(base, route)

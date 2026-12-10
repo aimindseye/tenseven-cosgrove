@@ -26,7 +26,8 @@ object ServerAddress {
         val uri = if (usable) runCatching { URI(if ("://" in text) text else "http://$text") }.getOrNull() else null
         val scheme = uri?.scheme?.lowercase()
         val host = uri?.host
-        if (uri == null || scheme !in WEB_SCHEMES || host.isNullOrEmpty() || !validUri(uri)) return null
+        if (uri == null || scheme !in WEB_SCHEMES || host.isNullOrEmpty()) return null
+        if (!validUri(uri)) return null
         val port = if (uri.port > 0) uri.port else defaultPort
         val path = uri.rawPath.orEmpty().trimEnd('/')
         return buildString {
