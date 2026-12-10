@@ -108,7 +108,7 @@ class C1SettingsTest {
         compose.runOnIdle { actions.reject = false }
         compose.onNodeWithTag("c1-save-test").performClick()
         compose.onNodeWithTag("c1-result").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("AI is ready").assertExists()
+        compose.onNodeWithText("Server and model found").assertExists()
         compose.runOnIdle { assertEquals(1, actions.checks) }
     }
 
@@ -140,11 +140,7 @@ class C1SettingsTest {
                     compose.onNodeWithText("Choose your AI").assertExists()
                     compose.onNodeWithTag("c1-save-test").assertDoesNotExist()
                 } else {
-                    if (SettingsPolicy.hasAddress(provider)) {
-                        compose.onNodeWithTag("r643-endpoint").performScrollTo().assertIsDisplayed()
-                    } else {
-                        compose.onNodeWithTag("r643-endpoint").assertDoesNotExist()
-                    }
+                    compose.onNodeWithTag("r643-endpoint").performScrollTo().assertIsDisplayed()
                     if (SettingsPolicy.hasKey(provider)) {
                         compose.onNodeWithTag("c1-api-key").performScrollTo().assertIsDisplayed()
                     } else {
