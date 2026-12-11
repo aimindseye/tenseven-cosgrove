@@ -14,7 +14,7 @@ ktlint-gradle = "14.2.0"
 ktlint-engine = "1.8.0"
 kover = "0.9.11"
 vosk = "0.3.75"
-commons-compress = "1.27.1"
+commons-compress = "1.28.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
