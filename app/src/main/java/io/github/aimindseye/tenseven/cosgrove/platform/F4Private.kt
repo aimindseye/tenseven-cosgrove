@@ -316,14 +316,17 @@ object F4Private {
         body: String?,
         id: Int,
     ): Map<*, *>? {
-        if (body == null || body.toByteArray(Charsets.UTF_8).size > MAX_RESULT) return null
-        val json = Json.parse(body) as? Map<*, *> ?: return null
-        return if (json["jsonrpc"] == "2.0" && json["error"] == null &&
-            (json["id"] as? Number)?.toDouble() == id.toDouble()
-        ) {
-            json["result"] as? Map<*, *>
-        } else {
-            null
+        val json =
+            body
+                ?.takeIf { it.toByteArray(Charsets.UTF_8).size <= MAX_RESULT }
+                ?.let { Json.parse(it) as? Map<*, *> }
+        return json?.let { envelope ->
+            val matchingId = (envelope["id"] as? Number)?.toDouble() == id.toDouble()
+            if (envelope["jsonrpc"] == "2.0" && envelope["error"] == null && matchingId) {
+                envelope["result"] as? Map<*, *>
+            } else {
+                null
+            }
         }
     }
 }
