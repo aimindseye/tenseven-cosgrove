@@ -206,7 +206,7 @@ class MainActivity : ComponentActivity() {
                 state.busy = true
                 val selected = state.settings
                 network.execute {
-                    val result = C1Transport.chat(selected, plan.body)
+                    val result = io.github.aimindseye.tenseven.cosgrove.platform.F4Private.answer(selected, plan.body, question)
                     runOnUiThread { answered(question, result) }
                 }
             }
@@ -220,13 +220,9 @@ class MainActivity : ComponentActivity() {
         state.busy = false
         val reply = if (result is CallResult.Ok) ChatProtocol.reply(result.body) else null
         if (reply is ChatReply.Text && reply.text.isNotBlank()) {
-            val proposed = Butler.proposed(reply.text)
-            if (proposed == null) {
-                state.aiHistory.record(question, reply.text)
-                state.turns.add(ChatTurn(fromOwner = false, text = reply.text))
-            } else {
-                prepareSms(proposed)
-            }
+            // Model and retrieved reference content never initiate phone actions.
+            state.aiHistory.record(question, reply.text)
+            state.turns.add(ChatTurn(fromOwner = false, text = reply.text))
         } else {
             state.error = failure(result, reply)
         }
