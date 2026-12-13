@@ -206,7 +206,9 @@ class MainActivity : ComponentActivity() {
                 state.busy = true
                 val selected = state.settings
                 network.execute {
-                    val result = io.github.aimindseye.tenseven.cosgrove.platform.F4Private.answer(selected, plan.body, question)
+                    val result =
+                        io.github.aimindseye.tenseven.cosgrove.platform.F4Private
+                            .answer(selected, plan.body, question)
                     runOnUiThread { answered(question, result) }
                 }
             }
