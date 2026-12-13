@@ -317,8 +317,8 @@ object F4Private {
         id: Int,
     ): Map<*, *>? {
         if (body == null || body.toByteArray(Charsets.UTF_8).size > MAX_RESULT) return null
-        val json = Json.parse(body) as? Map<*, *>
-        return if (json != null && json["jsonrpc"] == "2.0" && json["error"] == null &&
+        val json = Json.parse(body) as? Map<*, *> ?: return null
+        return if (json["jsonrpc"] == "2.0" && json["error"] == null &&
             (json["id"] as? Number)?.toDouble() == id.toDouble()
         ) {
             json["result"] as? Map<*, *>

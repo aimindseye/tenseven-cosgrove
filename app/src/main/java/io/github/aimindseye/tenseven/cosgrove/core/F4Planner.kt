@@ -37,7 +37,10 @@ object F4Planner {
         Question: $question
         """.trimIndent()
 
-    private fun numeric(value: String): Double? = value.toDoubleOrNull()?.takeIf { it.isFinite() && it in -MAX_NUMBER..MAX_NUMBER }
+    private fun numeric(value: String): Double? {
+        val number = value.toDoubleOrNull()
+        return number?.takeIf { it.isFinite() && it in -MAX_NUMBER..MAX_NUMBER }
+    }
 
     private fun date(value: String): Boolean =
         datePattern.matches(value) && runCatching { LocalDate.parse(value).year > 0 }.getOrDefault(false)
@@ -51,7 +54,8 @@ object F4Planner {
         if (parts.size != CALC_SIZE || parts[1] !in operations) return null
         val a = numeric(parts[2])
         val b = numeric(parts[SECOND_ARGUMENT])
-        return if (a == null || b == null || (parts[1] == "divide" && b == 0.0)) {
+        val dividingByZero = parts[1] == "divide" && b == 0.0
+        return if (a == null || b == null || dividingByZero) {
             null
         } else {
             Tool("calculate", mapOf("operation" to parts[1], "a" to a, "b" to b))

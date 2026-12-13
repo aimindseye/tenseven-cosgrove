@@ -20,7 +20,10 @@ class F456OrchestrationTest {
             model = "local-chat",
         )
 
-    private fun reply(text: String) = CallResult.Ok(Json.write(mapOf("choices" to listOf(mapOf("message" to mapOf("content" to text))))))
+    private fun reply(text: String): CallResult.Ok {
+        val message = mapOf("message" to mapOf("content" to text))
+        return CallResult.Ok(Json.write(mapOf("choices" to listOf(message))))
+    }
 
     private fun answerWith(
         question: String = "2+3",
