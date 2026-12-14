@@ -81,7 +81,7 @@ private fun ChatScreen(
                 .screenPadding(),
         verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
     ) {
-        ChatHeader(name, onNew = state::newChat, onSettings = { state.showSettings = true })
+        ChatHeader(name, canStartNew = !state.busy, onNew = state::newChat, onSettings = { state.showSettings = true })
         LazyColumn(
             state = list,
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -170,6 +170,7 @@ private fun SmsCard(
 @Composable
 private fun ChatHeader(
     name: String,
+    canStartNew: Boolean,
     onNew: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -184,7 +185,7 @@ private fun ChatHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        TextButton(onClick = onNew) { Text(t("new_chat")) }
+        TextButton(onClick = onNew, enabled = canStartNew) { Text(t("new_chat")) }
         TextButton(onClick = onSettings) { Text(t("settings")) }
     }
 }

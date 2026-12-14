@@ -26,7 +26,8 @@ object ServerAddress {
         val uri = if (usable) runCatching { URI(if ("://" in text) text else "http://$text") }.getOrNull() else null
         val scheme = uri?.scheme?.lowercase()
         val host = uri?.host
-        if (uri == null || scheme !in WEB_SCHEMES || host.isNullOrEmpty()) return null
+        val invalidAddress = scheme !in WEB_SCHEMES || host.isNullOrEmpty()
+        if (uri == null || invalidAddress || !validUri(uri)) return null
         val port = if (uri.port > 0) uri.port else defaultPort
         val path = uri.rawPath.orEmpty().trimEnd('/')
         return buildString {
@@ -35,6 +36,10 @@ object ServerAddress {
             append(path)
         }
     }
+
+    private fun validUri(uri: URI): Boolean =
+        uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
+            (uri.port == -1 || uri.port in 1..MAX_PORT)
 
     /** The Ollama API base for a [normalized] address: exactly one /v1, whether or not it was typed. */
     fun withSingleV1(normalized: String): String = normalized.removeSuffix(V1) + V1
@@ -68,6 +73,7 @@ object ServerAddress {
     /** IPv6 loopback is matched whole; these are unique-local and link-local. */
     private val IPV6_LOCAL_PREFIXES = listOf("fd", "fc", "fe80")
 
+    private const val MAX_PORT = 65535
     private const val IPV4_PARTS = 4
     private const val IPV4_PART_MAX = 255
 

@@ -21,6 +21,7 @@ sealed interface ChatReply {
 object ChatProtocol {
     /** Only the latest turns go with each request, so a long chat stays quick on a phone. */
     const val MAX_TURNS = 20
+    const val MAX_REQUEST_BYTES = 8192
 
     fun chatBody(
         model: String,
@@ -32,7 +33,9 @@ object ChatProtocol {
                 "model" to model,
                 "stream" to false,
                 "messages" to
-                    listOf(mapOf("role" to "system", "content" to system)) +
+                    listOfNotNull(
+                        system.takeIf { it.isNotBlank() }?.let { mapOf("role" to "system", "content" to it) },
+                    ) +
                     turns.takeLast(MAX_TURNS).map { turn ->
                         mapOf("role" to if (turn.fromOwner) "user" else "assistant", "content" to turn.text)
                     },

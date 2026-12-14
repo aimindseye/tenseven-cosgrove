@@ -9,9 +9,15 @@ Its design limits what it can do with them:
 
 - **You choose where your messages go.** Either a server on your own network (Ollama, LM Studio, llama.cpp), or a
   hosted provider under your own API key. There is no Cosgrove server, no analytics and no account.
-- **Plain http only on your own network.** `ServerAddress.allowed` refuses `http://` to anything outside a private
-  address, so a hosted provider is always reached over https. (The manifest allows cleartext traffic only for that
-  home-network case.)
+- **Runtime AI policy.** The owner enters the server address and credential in the app. Local only defaults on,
+  rejects hosted providers and requires local host/address classification and a local DNS resolution check.
+  The HTTP client uses no proxy or redirect and never falls back to another provider. Plain HTTP is limited to
+  local, credential-free connections. Hosted providers and any bearer credential require HTTPS with normal
+  certificate validation. The DNS check is a preflight, not socket-level DNS pinning; a trusted local DNS and
+  network-side egress policy remain necessary for strict isolation. The app cannot attest a custom server's
+  downstream routing. No private endpoint or credential format is embedded at build time.
+- **Manual connection checks.** Model discovery sends no chat content. A response check sends only the
+  explicitly entered message to the saved server, not conversation history or a hardcoded pilot prompt.
 - **Conversations are kept in memory only** and are gone when you start a new one or close the app.
 - **The API key stays on the phone.** It lives in the app's private preferences. Cloud backup and device-to-device
   transfer are both off (`allowBackup=false`, `data_extraction_rules.xml`).

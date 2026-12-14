@@ -62,6 +62,19 @@ app, and what cannot work without the ROM, is in [docs/STANDALONE_LIMITS.md](doc
   default in TenSeven Spaces) and Work calendar and tasks through TenSeven Calendar and Tasks, whose Work copies
   TenSeven Spaces connects to their Personal copies.
 
+## Configure AI on the phone
+
+There is one APK for all providers. Open Settings > AI, choose a provider, enter its complete API base address
+and API key if needed, and explicitly select or enter a model. No AI provider, address, key or model is seeded.
+Existing saved custom profiles are retained. A hosted profile from an older version may need its API address entered.
+
+Local only is enabled by default. Keep it on for a private-network server. To use a hosted provider, explicitly
+turn it off and save the configuration. All requests go to the saved server; there is no automatic fallback.
+
+Save & test connection retrieves the model catalog without sending a chat message. Once a selected model is
+available, Test AI response opens an empty message field. Only an explicitly submitted message is sent to the
+configured server. A received text response verifies the response format, not how the server generated it.
+
 ## Release (GitHub install, signed)
 
 Same script usage as `tenseven-launcher` and `tenseven-keyboard`. Use the same release keystore
